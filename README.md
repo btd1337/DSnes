@@ -21,7 +21,7 @@
   <img src="docs/images/dual-screen-smk.jpg" width="270" alt="SMK race view on the top screen, course radar, place, item, lap, coins and time on the bottom screen">
 </p>
 
-The game runs on the top screen. DSnes reads the game's memory live and fills the bottom screen with things the game never had room for: a full-pitch radar for football, a live course radar with your place and item for SMK, the explored map, items and bosses for Super Metroid, KONG letters, DK Coins and bonus rooms for Donkey Kong Country, your RetroAchievements, and more.
+The game runs on the top screen. DSnes reads the game's memory live and fills the bottom screen with things the game never had room for: a full-pitch radar for football, a live course radar with your place and item for SMK, party, inventory and battle HP for SMRPG, the explored map, items and bosses for Super Metroid, KONG letters, DK Coins and bonus rooms for Donkey Kong Country, your RetroAchievements, and more.
 
 Built for the **AYN Thor**, which has a 1920×1080 AMOLED on top and a 1080×1240 AMOLED below. Other Android devices with a second display should work too.
 
@@ -45,6 +45,7 @@ Built for the **AYN Thor**, which has a 1920×1080 AMOLED on top and a 1080×124
 
 | Game | Bottom screen |
 |---|---|
+| SMRPG | Three pages: the party (coins, Frog Coins, flowers, and each member's level, HP, EXP, stats and gear); the inventory in a grid colour-coded by effect, plus key items; and unequipped equipment with who can wear each piece. Hold an item or a piece of gear to see what it does. In battle: party and enemy HP with sprites, status effects, fallen allies, enemy stats, drops, coins and flowers left. With the built-in emulator, tap a recovery item to use it outside battle. Sprites are read from your own ROM |
 | SMK | A live radar of the course with every kart, your place with the item you hold, lap, coins and race time, and the standings. In the built-in emulator, the advanced view moves the game's HUD from the top screen to this panel |
 | Super Metroid | Three pages: the explored map of the current area with Samus' position and a compact HUD (energy tanks, reserve, ammo, area, time); item % and every item and beam, found, switched off or missing; bosses and mini-bosses |
 | International Superstar Soccer Deluxe | Scoreboard with the game's own flags, clock, and a radar with all 22 players and the ball |
@@ -121,7 +122,7 @@ DSnes is an independent project. It is not affiliated with any console maker or 
 
 ## En español
 
-**DSnes** le da a tus juegos de SNES una segunda pantalla en consolas Android de doble pantalla, como la AYN Thor. El juego corre arriba. Abajo, DSnes muestra en vivo lo que lee de la memoria del juego: un radar con los 22 jugadores en ISS Deluxe; el circuito con todos los karts, tu posición y tu ítem en SMK; el mapa explorado en Super Metroid; letras KONG, DK Coins y salas bonus en Donkey Kong Country; tus logros de RetroAchievements; y más.
+**DSnes** le da a tus juegos de SNES una segunda pantalla en consolas Android de doble pantalla, como la AYN Thor. El juego corre arriba. Abajo, DSnes muestra en vivo lo que lee de la memoria del juego: un radar con los 22 jugadores en ISS Deluxe; el circuito con todos los karts, tu posición y tu ítem en SMK; el equipo, el inventario y la vida en batalla en SMRPG; el mapa explorado en Super Metroid; letras KONG, DK Coins y salas bonus en Donkey Kong Country; tus logros de RetroAchievements; y más.
 
 1. Descarga el APK desde [Releases](https://github.com/zhelon/DSnes/releases) e instálalo.
 2. Abre DSnes y da el permiso **Mostrar sobre otras apps**.
