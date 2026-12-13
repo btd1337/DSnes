@@ -142,6 +142,10 @@ class SmState {
 
   /// 0 none, 1 auto, 2 manual.
   int? get reserveMode => v['reserve_mode'];
+
+  /// Item selected on the game's HUD: 0 none, 1 missiles, 2 super missiles,
+  /// 3 power bombs, 4 grapple beam, 5 x-ray.
+  int? get hudItem => v['hud_item'];
 }
 
 /// Explored map of the current area ($07F7, 64x32 tiles) and Samus' tile.

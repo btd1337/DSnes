@@ -7,7 +7,7 @@ import 'package:path_provider/path_provider.dart';
 
 /// A newer DSnes release on GitHub.
 class AppRelease {
-  const AppRelease({required this.version, required this.url, this.apkUrl});
+  const AppRelease({required this.version, required this.url, this.apkUrl, this.notes = ''});
 
   /// Version without a leading "v", e.g. "0.2.0".
   final String version;
@@ -17,6 +17,21 @@ class AppRelease {
 
   /// First .apk asset, when the release has one.
   final String? apkUrl;
+
+  /// What changed: the release notes up to their "Install" section.
+  final String notes;
+
+  /// Release notes without the install steps and checksum, which are for
+  /// people downloading by hand.
+  static String changes(String body) {
+    final lines = body.replaceAll('\r', '').split('\n');
+    final out = <String>[];
+    for (final l in lines) {
+      if (RegExp(r'^#+\s*Install', caseSensitive: false).hasMatch(l.trim())) break;
+      out.add(l);
+    }
+    return out.join('\n').trim();
+  }
 
   factory AppRelease.fromJson(Map<String, dynamic> j) {
     String? apk;
@@ -31,6 +46,7 @@ class AppRelease {
       version: UpdateService.clean(j['tag_name'] as String? ?? ''),
       url: j['html_url'] as String? ?? UpdateService.releasesPage,
       apkUrl: apk,
+      notes: changes(j['body'] as String? ?? ''),
     );
   }
 }

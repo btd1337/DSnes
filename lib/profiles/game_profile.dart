@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import '../core/memory/block_planner.dart';
 import '../core/memory/memory_source.dart';
 import '../core/screen/screen_region.dart';
+import '../core/screen/tile_icon.dart';
 
 /// How a watched value is turned from raw bytes into an int.
 enum Decoder {
@@ -168,6 +169,8 @@ class TopCrop {
     this.objPalette = -1,
     this.objNameselect = 0,
     this.keepColorMath = true,
+    this.scene,
+    this.fill = false,
   });
 
   final int y;
@@ -183,6 +186,14 @@ class TopCrop {
   /// False turns color math off on mode 7 lines.
   final bool keepColorMath;
 
+  /// When the crop applies, if not the whole time the profile's scene is in a
+  /// level (e.g. Super Metroid's pause screen is in a level but full screen).
+  final SceneRule? scene;
+
+  /// The cropped strip fills the top screen's height (SMK's short race view).
+  /// Otherwise it keeps the whole picture's scale, centered.
+  final bool fill;
+
   bool get cleans => hideBg != 0 || objPalette >= 0 || !keepColorMath;
 
   factory TopCrop.fromJson(Map<String, dynamic> j) {
@@ -194,6 +205,10 @@ class TopCrop {
       objPalette: (hide['objPalette'] as num?)?.toInt() ?? -1,
       objNameselect: (hide['objNameselect'] as num?)?.toInt() ?? 0,
       keepColorMath: hide['colorMathMode7'] != true,
+      fill: j['fill'] == true,
+      scene: j['scene'] is Map
+          ? SceneRule.fromJson((j['scene'] as Map).cast<String, dynamic>())
+          : null,
     );
   }
 }
@@ -208,6 +223,7 @@ class GameProfile {
     this.constants = const {},
     this.scene,
     this.screen = const {},
+    this.tiles = const {},
     this.topCrop,
   });
 
@@ -221,6 +237,10 @@ class GameProfile {
   /// Parts of the game picture shown on the bottom screen (in-app emulator
   /// only), by id.
   final Map<String, ScreenRegion> screen;
+
+  /// Icons drawn from the game's background tiles (in-app emulator only), by
+  /// id.
+  final Map<String, TileIcon> tiles;
 
   /// Tells a level apart from menus and maps; null when the profile has no
   /// such rule.
@@ -300,6 +320,14 @@ class GameProfile {
       for (final e in ((j['screen'] as Map?) ?? const {}).entries)
         if (!e.key.toString().startsWith('_') && e.value is Map)
           e.key.toString(): ScreenRegion.fromJson(
+            e.key.toString(),
+            (e.value as Map).cast<String, dynamic>(),
+          ),
+    },
+    tiles: {
+      for (final e in ((j['tiles'] as Map?) ?? const {}).entries)
+        if (!e.key.toString().startsWith('_') && e.value is Map)
+          e.key.toString(): TileIcon.fromJson(
             e.key.toString(),
             (e.value as Map).cast<String, dynamic>(),
           ),

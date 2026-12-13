@@ -7,6 +7,7 @@ import '../../bottom/screen_capture_controller.dart';
 import '../../bottom/top_crop_controller.dart';
 
 import '../../ui/app_theme.dart';
+import '../common/crop_toggle.dart';
 import '../game_profile.dart';
 import 'smk_game.dart';
 
@@ -311,7 +312,7 @@ class _RaceInfo extends StatelessWidget {
         ),
         gap,
         Expanded(flex: 4, child: _Tile(label: 'smk_time'.tr, value: s.time ?? '?')),
-        if (Get.isRegistered<TopCropController>()) ...[gap, const _CropToggle()],
+        if (Get.isRegistered<TopCropController>()) ...[gap, const CropToggle()],
       ],
     );
   }
@@ -478,29 +479,6 @@ class _Tile extends StatelessWidget {
         ],
       ),
     );
-  }
-}
-
-/// Switches between the advanced view (top screen: race view only, without
-/// the game's own HUD) and the normal, whole picture.
-class _CropToggle extends StatelessWidget {
-  const _CropToggle();
-
-  @override
-  Widget build(BuildContext context) {
-    final c = Get.find<TopCropController>();
-    return Obx(() => SizedBox(
-          width: double.infinity,
-          child: FilledButton.tonalIcon(
-            onPressed: c.toggle,
-            icon: Icon(c.enabled.value ? Icons.crop_free : Icons.auto_awesome, size: 18),
-            label: Text(
-              c.enabled.value ? 'smk_view_normal'.tr : 'smk_view_advanced'.tr,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ));
   }
 }
 

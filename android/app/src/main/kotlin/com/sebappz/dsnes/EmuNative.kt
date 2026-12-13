@@ -28,11 +28,17 @@ object EmuNative {
     /** Lines of the 224 shown on the top screen (0 = all), for its layout. */
     @Volatile var cropLines: Int = 0
 
+    /** The cropped strip fills the screen's height (SMK) instead of keeping the picture's scale. */
+    @Volatile var cropFill: Boolean = false
+
     /** Called on the main thread when [cropLines] changes (EmulatorActivity). */
     var onCropChanged: (() -> Unit)? = null
     private val main = android.os.Handler(android.os.Looper.getMainLooper())
     /** RGBA bytes of a rectangle of the last frame, in SNES base pixels. */
     @JvmStatic external fun nativeReadFrame(x: Int, y: Int, w: Int, h: Int): ByteArray?
+
+    /** RGBA bytes of background tiles drawn from VRAM (tilemap words, [cols] wide). */
+    @JvmStatic external fun nativeReadTiles(bg: Int, bpp: Int, cols: Int, entries: IntArray): ByteArray?
 
     fun handle(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
@@ -75,8 +81,10 @@ object EmuNative {
                     call.argument<Int>("objNameselect") ?: 0,
                     call.argument<Boolean>("keepColorMath") ?: true,
                 )
-                if (h != cropLines) {
+                val fill = call.argument<Boolean>("fill") ?: false
+                if (h != cropLines || fill != cropFill) {
                     cropLines = h
+                    cropFill = fill
                     main.post { onCropChanged?.invoke() }
                 }
                 result.success(null)
@@ -87,6 +95,13 @@ object EmuNative {
                 val w = call.argument<Int>("w") ?: return result.error("bad_args", null, null)
                 val h = call.argument<Int>("h") ?: return result.error("bad_args", null, null)
                 result.success(nativeReadFrame(x, y, w, h))
+            }
+            "readTiles" -> {
+                val bg = call.argument<Int>("bg") ?: return result.error("bad_args", null, null)
+                val bpp = call.argument<Int>("bpp") ?: return result.error("bad_args", null, null)
+                val cols = call.argument<Int>("cols") ?: return result.error("bad_args", null, null)
+                val entries = call.argument<List<Int>>("entries") ?: return result.error("bad_args", null, null)
+                result.success(nativeReadTiles(bg, bpp, cols, entries.toIntArray()))
             }
             else -> result.notImplemented()
         }

@@ -46,7 +46,9 @@ class TopCropController extends GetxService {
   static TopCrop? wanted(ProfileEngine e, bool enabled) {
     final p = e.profile.value;
     final c = p?.topCrop;
-    if (p == null || c == null || !enabled || p.inLevel(e.values) != true) return null;
+    if (p == null || c == null || !enabled) return null;
+    final on = c.scene != null ? c.scene!.inLevel(e.values) : p.inLevel(e.values);
+    if (on != true) return null;
     return c;
   }
 
@@ -64,6 +66,7 @@ class TopCropController extends GetxService {
         'objPalette': w?.objPalette ?? -1,
         'objNameselect': w?.objNameselect ?? 0,
         'keepColorMath': w?.keepColorMath ?? true,
+        'fill': w?.fill ?? false,
       });
     } on PlatformException {
       // No emulator running.

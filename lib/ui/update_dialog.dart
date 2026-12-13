@@ -86,6 +86,18 @@ class _UpdateDialog extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('update_body'.trParams({'version': r.version})),
+              if (r.notes.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 280),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
+                    decoration: Snes.panel(color: Snes.surfaceHigh),
+                    child: SingleChildScrollView(child: _Notes(r.notes)),
+                  ),
+                ),
+              ],
               if (p != null) ...[
                 const SizedBox(height: 16),
                 LinearProgressIndicator(value: p > 0 ? p : null),
@@ -123,5 +135,67 @@ class _UpdateDialog extends StatelessWidget {
         ],
       );
     });
+  }
+}
+
+/// Release notes as written on GitHub: "##" headings, "-" bullets (indented
+/// ones nested), **bold** and `code` marks dropped.
+class _Notes extends StatelessWidget {
+  const _Notes(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    String plain(String s) => s.replaceAll('**', '').replaceAll('`', '');
+    final children = <Widget>[];
+    for (final raw in text.split('\n')) {
+      if (raw.trim().isEmpty) continue;
+      final indent = raw.length - raw.trimLeft().length;
+      final line = raw.trim();
+      if (line.startsWith('#')) {
+        children.add(
+          Padding(
+            padding: EdgeInsets.only(top: children.isEmpty ? 0 : 10, bottom: 4),
+            child: Text(
+              plain(line.replaceFirst(RegExp(r'^#+\s*'), '')),
+              style: t.titleSmall?.copyWith(
+                color: Snes.lavender,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        );
+      } else if (line.startsWith('- ')) {
+        children.add(
+          Padding(
+            padding: EdgeInsets.only(left: indent >= 2 ? 18 : 0, bottom: 4),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  indent >= 2 ? '◦  ' : '•  ',
+                  style: t.bodyMedium?.copyWith(color: Snes.lavender),
+                ),
+                Expanded(
+                  child: Text(plain(line.substring(2)), style: t.bodyMedium),
+                ),
+              ],
+            ),
+          ),
+        );
+      } else {
+        children.add(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Text(plain(line), style: t.bodyMedium),
+          ),
+        );
+      }
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: children,
+    );
   }
 }

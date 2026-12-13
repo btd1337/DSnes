@@ -38,6 +38,8 @@ extern "C" void dsnes_clean_top(int lines, int hideBg, int objPalette, int objNa
                                 bool keepColorMath);
 extern "C" unsigned dsnes_wram_size();
 extern "C" unsigned char* dsnes_wram_mut();
+extern "C" bool dsnes_read_bg_tiles(int bg, int bpp, int cols, int rows, const int* entries,
+                                    uint32_t* out);
 
 #define LOG_TAG "DSnesEmu"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
@@ -684,6 +686,25 @@ Java_com_sebappz_dsnes_EmuNative_nativeReadFrame(JNIEnv* env, jclass, jint x, ji
   jsize n = (jsize)(out.size() * sizeof(uint32_t));
   jbyteArray arr = env->NewByteArray(n);
   env->SetByteArrayRegion(arr, 0, n, reinterpret_cast<const jbyte*>(out.data()));
+  return arr;
+}
+
+// Draws background tiles (tilemap words in entries, cols wide) from VRAM with
+// the game's palette, as RGBA bytes cols*8 x rows*8 (see bg_tiles.cpp).
+JNIEXPORT jbyteArray JNICALL
+Java_com_sebappz_dsnes_EmuNative_nativeReadTiles(JNIEnv* env, jclass, jint bg, jint bpp, jint cols,
+                                                 jintArray entries) {
+  if (g_state.load() != 1 || cols <= 0) return nullptr;
+  jsize n = env->GetArrayLength(entries);
+  if (n <= 0 || n % cols != 0 || n > 256) return nullptr;
+  std::vector<jint> e(n);
+  env->GetIntArrayRegion(entries, 0, n, e.data());
+  int rows = n / cols;
+  std::vector<uint32_t> out((size_t)n * 64);
+  if (!dsnes_read_bg_tiles(bg, bpp, cols, rows, e.data(), out.data())) return nullptr;
+  jsize bytes = (jsize)(out.size() * sizeof(uint32_t));
+  jbyteArray arr = env->NewByteArray(bytes);
+  env->SetByteArrayRegion(arr, 0, bytes, reinterpret_cast<const jbyte*>(out.data()));
   return arr;
 }
 
