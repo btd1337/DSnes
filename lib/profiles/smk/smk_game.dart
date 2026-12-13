@@ -1,5 +1,5 @@
-/// Super Mario Kart values decoded from RAM (see
-/// assets/profiles/super_mario_kart.json). Pure logic, no widgets.
+/// SMK values decoded from RAM (see
+/// assets/profiles/smk.json). Pure logic, no widgets.
 library;
 
 /// Characters by their id at racer +12h (BooView), with a colour of our own.

@@ -324,7 +324,7 @@ const Map<String, String> frFR = {
       'Paramètres → Vidéo → Mise à l\'échelle → Échelle entière : chaque pixel SNES devient le même nombre de pixels d\'écran, l\'image reste nette (4× = 1024×896 sur l\'écran 1080p).',
   'gfx_hd_title': 'Mode 7 HD et grand écran (bsnes_hd_beta)',
   'gfx_hd_body':
-      'Le cœur bsnes_hd_beta redessine le Mode 7 (le sol qui tourne dans F-Zero, Mario Kart, Pilotwings) en plus haute résolution et peut l\'élargir en 16:9. À régler dans Menu rapide → Options du cœur. Les Donkey Kong Country et ISS Deluxe utilisent peu le Mode 7. Choisissez le cœur par jeu avec un appui long dans la bibliothèque.',
+      'Le cœur bsnes_hd_beta redessine le Mode 7 (le sol qui tourne dans F-Zero, Pilotwings) en plus haute résolution et peut l\'élargir en 16:9. À régler dans Menu rapide → Options du cœur. Les Donkey Kong Country et ISS Deluxe utilisent peu le Mode 7. Choisissez le cœur par jeu avec un appui long dans la bibliothèque.',
   'gfx_patches_title': 'ROM hacks et traductions (patchs)',
   'gfx_patches_body':
       'Placez le fichier .ips, .bps ou .ups à côté de la ROM avec le même nom (Jeu.sfc + Jeu.bps). RetroArch l\'applique au chargement et la ROM n\'est pas modifiée. La bibliothèque marque ces jeux avec PATCH.',

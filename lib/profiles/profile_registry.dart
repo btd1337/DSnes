@@ -9,7 +9,7 @@ import 'dkc2/dkc2_panel.dart';
 import 'dkc3/dkc3_panel.dart';
 import 'game_profile.dart';
 import 'issd/issd_panel.dart';
-import 'super_mario_kart/smk_panel.dart';
+import 'smk/smk_panel.dart';
 import 'smrpg/smrpg_panel.dart';
 import 'super_metroid/sm_panel.dart';
 
@@ -28,7 +28,7 @@ class ProfileRegistry {
     'assets/profiles/dkc1.json',
     'assets/profiles/issd.json',
     'assets/profiles/super_metroid.json',
-    'assets/profiles/super_mario_kart.json',
+    'assets/profiles/smk.json',
     'assets/profiles/smrpg.json',
   ];
 
@@ -38,7 +38,7 @@ class ProfileRegistry {
     'dkc3': (p, v) => Dkc3Panel(profile: p, values: v),
     'issd': (p, v) => IssdPanel(profile: p, values: v),
     'super_metroid': (p, v) => SmPanel(profile: p, values: v),
-    'super_mario_kart': (p, v) => SmkPanel(profile: p, values: v),
+    'smk': (p, v) => SmkPanel(profile: p, values: v),
     'smrpg': (p, v) => SmrpgPanel(profile: p, values: v),
   };
 

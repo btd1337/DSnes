@@ -21,7 +21,7 @@ class SmkPanelController extends GetxController {
   void previous() => page.value = (page.value + pages - 1) % pages;
 }
 
-/// Bottom-screen panel for Super Mario Kart, in two pages:
+/// Bottom-screen panel for SMK, in two pages:
 /// 1. Live radar of the course with every kart, and the player's race info.
 /// 2. Standings: every racer by position, with their lap.
 class SmkPanel extends StatelessWidget {

@@ -1,7 +1,7 @@
 import 'package:dsnes/i18n/app_translations.dart';
 import 'package:dsnes/profiles/game_profile.dart';
-import 'package:dsnes/profiles/super_mario_kart/smk_game.dart';
-import 'package:dsnes/profiles/super_mario_kart/smk_panel.dart';
+import 'package:dsnes/profiles/smk/smk_game.dart';
+import 'package:dsnes/profiles/smk/smk_panel.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -46,7 +46,7 @@ void main() {
 
   test('race decoding: rank, lap, item, time, course line', () {
     final s = SmkState(race());
-    expect(s.player.character?.name, 'Mario');
+    expect(s.player.character?.name, smkCharacters[0]!.name);
     expect(s.player.rank, 8);
     expect(s.player.lap, 2);
     expect(s.racers[7].finished, isTrue);
@@ -78,7 +78,7 @@ void main() {
             tester.view.devicePixelRatio = ratio;
             addTearDown(tester.view.reset);
             addTearDown(Get.reset);
-            final profile = GameProfile.fromJson(const {'id': 'super_mario_kart', 'title': 'Super Mario Kart'});
+            final profile = GameProfile.fromJson(const {'id': 'smk', 'title': 'SMK'});
             await tester.pumpWidget(
               GetMaterialApp(
                 translations: AppTranslations(),
