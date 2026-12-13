@@ -16,6 +16,7 @@ import 'bottom_page.dart';
 import 'panel_idle_watch.dart';
 import 'ram_tools_controller.dart';
 import 'screen_capture_controller.dart';
+import 'tile_icon_controller.dart';
 import 'top_crop_controller.dart';
 
 /// Second FlutterEngine, shown on the bottom display by the native
@@ -34,6 +35,7 @@ Future<void> runBottomScreen(List<String> args) async {
   await GetStorage.init(AchievementsController.storageName);
   Get.put(AchievementsController(engine), permanent: true);
   Get.put(ScreenCaptureController(engine), permanent: true);
+  Get.put(TileIconController(engine), permanent: true);
   await GetStorage.init(TopCropController.storageName);
   Get.put(TopCropController(engine), permanent: true);
   await GetStorage.init(DkcKongTracker.storageName);

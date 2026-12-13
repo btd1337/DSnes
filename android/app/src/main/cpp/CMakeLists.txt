@@ -48,9 +48,10 @@ set(BSNES_SOURCES
   ${BSNES}/bsnes/processor/wdc65816/wdc65816.cpp
 )
 
-# wram.cpp and top_clean.cpp are ours: they expose SuperFamicom::cpu.wram to
-# the frontend and redraw the top lines without a game's HUD.
-add_library(bsnes STATIC ${BSNES_SOURCES} wram.cpp top_clean.cpp)
+# wram.cpp, top_clean.cpp and bg_tiles.cpp are ours: they expose
+# SuperFamicom::cpu.wram to the frontend, redraw the top lines without a
+# game's HUD and draw background tiles from VRAM for icons.
+add_library(bsnes STATIC ${BSNES_SOURCES} wram.cpp top_clean.cpp bg_tiles.cpp)
 target_include_directories(bsnes PUBLIC ${BSNES} ${BSNES}/bsnes)
 target_compile_definitions(bsnes PUBLIC
   __LIBRETRO__ GB_INTERNAL DISABLE_DEBUGGER PLATFORM_ANDROID)

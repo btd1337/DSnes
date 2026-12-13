@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../bottom/tile_icon_controller.dart';
 import '../../ui/app_theme.dart';
 import '../common/crop_toggle.dart';
 import '../game_profile.dart';
@@ -25,6 +26,28 @@ class SmPanelController extends GetxController {
   }
 
   static const pages = 3;
+
+  /// The full-screen map is open (tap on the small map; X closes it).
+  final mapOpen = false.obs;
+
+  /// Pan and zoom of the full-screen map, kept across the ~10 Hz rebuilds.
+  final mapTransform = TransformationController();
+
+  /// Whether the full-screen map was centred on Samus since it opened.
+  bool mapCentred = false;
+
+  void openMap() {
+    mapCentred = false;
+    mapOpen.value = true;
+  }
+
+  void closeMap() => mapOpen.value = false;
+
+  @override
+  void onClose() {
+    mapTransform.dispose();
+    super.onClose();
+  }
 
   void next() => page.value = (page.value + 1) % pages;
   void previous() => page.value = (page.value + pages - 1) % pages;
@@ -53,6 +76,15 @@ class SmPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = _c;
     final s = SmState(values);
+    return Obx(() => c.mapOpen.value
+        ? Padding(
+            padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
+            child: _FullMap(s: s, map: SmMap(c.mapValues(values)), c: c),
+          )
+        : _pages(c, s));
+  }
+
+  Widget _pages(SmPanelController c, SmState s) {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onHorizontalDragEnd: (d) {
@@ -159,10 +191,22 @@ class _MapPage extends StatelessWidget {
         _Hud(s: s),
         const SizedBox(height: 10),
         Expanded(
-          child: Container(
-            padding: const EdgeInsets.all(10),
-            decoration: Snes.panel(),
-            child: _MapView(map: map),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: SmPanel._c.openMap,
+            child: Container(
+              padding: const EdgeInsets.all(10),
+              decoration: Snes.panel(),
+              child: Stack(children: [
+                Positioned.fill(child: _MapView(map: map)),
+                // Hint that the map opens in full.
+                Positioned(
+                  right: 0,
+                  top: 0,
+                  child: Icon(Icons.open_in_full_rounded, size: 20, color: Snes.muted),
+                ),
+              ]),
+            ),
           ),
         ),
         if (s.v['game_state'] != null) ...[const SizedBox(height: 8), const CropToggle()],
@@ -194,7 +238,7 @@ class _Hud extends StatelessWidget {
           ),
           child: child,
         );
-    Widget ammo(String label, String key, Color color, int index) {
+    Widget ammo(String label, String key, Color color, int index, String icon) {
       final max = s.v['${key}_max'];
       return Expanded(
         child: Opacity(
@@ -202,35 +246,58 @@ class _Hud extends StatelessWidget {
           child: slot(
             on: selected == index,
             color: color,
+            // The game's icon with the count under it, as on the game's HUD;
+            // with RetroArch (no icons) a colour dot and the name instead.
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Container(
-                width: 10,
-                height: 10,
-                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-              ),
-              const SizedBox(width: 6),
-              Text(label, maxLines: 1, style: t.labelMedium?.copyWith(color: Snes.muted)),
-              const SizedBox(width: 6),
-              Text('${_n(s.v[key])}/${_n(max)}',
-                  style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-            ]),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                _GameIcon(
+                  id: icon,
+                  on: selected == index,
+                  fallback: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Container(
+                      width: 10,
+                      height: 10,
+                      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(label, maxLines: 1, style: t.labelMedium?.copyWith(color: Snes.muted)),
+                  ]),
+                ),
+                const SizedBox(height: 4),
+                Text('${_n(s.v[key])}/${_n(max)}',
+                    style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+              ]),
             ),
           ),
         ),
       );
     }
 
-    // Grapple and X-ray, once collected.
-    Widget tool(SmItem item, IconData icon, int index) {
-      if (s.has(item) != true) return const SizedBox.shrink();
-      return Padding(
-        padding: const EdgeInsets.only(left: 4),
-        child: slot(
-          on: selected == index,
-          color: Snes.lavender,
-          child: Icon(icon, size: 18, color: selected == index ? Snes.lavender : Snes.muted),
+    // Grapple and X-ray: same width as the ammo slots, dimmed until
+    // collected like an ammo type at max 0.
+    Widget tool(SmItem item, IconData icon, int index, String gameIcon) {
+      return Expanded(
+        child: Opacity(
+          opacity: s.has(item) == true ? 1 : 0.35,
+          child: slot(
+            on: selected == index,
+            color: Snes.lavender,
+            // Same shape as the ammo slots (icon over a count line), so the
+            // icons line up with theirs; these items have no count.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                _GameIcon(
+                  id: gameIcon,
+                  on: selected == index,
+                  fallback: Icon(icon, size: 18, color: selected == index ? Snes.lavender : Snes.muted),
+                ),
+                const SizedBox(height: 4),
+                Text(' ', style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+              ]),
+            ),
+          ),
         ),
       );
     }
@@ -279,15 +346,45 @@ class _Hud extends StatelessWidget {
           ]),
           const SizedBox(height: 8),
           Row(children: [
-            ammo('Missiles', 'missiles', Snes.red, 1),
-            ammo('Super', 'supers', Snes.green, 2),
-            ammo('P. Bombs', 'power_bombs', Snes.yellow, 3),
-            tool(smItems.firstWhere((i) => i.name == 'Grapple Beam'), Icons.link_rounded, 4),
-            tool(smItems.firstWhere((i) => i.name == 'X-Ray Scope'), Icons.visibility_rounded, 5),
+            ammo('Missiles', 'missiles', Snes.red, 1, 'missiles'),
+            ammo('Super', 'supers', Snes.green, 2, 'supers'),
+            ammo('P. Bombs', 'power_bombs', Snes.yellow, 3, 'power_bombs'),
+            tool(smItems.firstWhere((i) => i.name == 'Grapple Beam'), Icons.link_rounded, 4, 'grapple'),
+            tool(smItems.firstWhere((i) => i.name == 'X-Ray Scope'), Icons.visibility_rounded, 5, 'xray'),
           ]),
         ],
       ),
     );
+  }
+}
+
+/// One of the game's own HUD icons, drawn from its video RAM by the in-app
+/// emulator (highlighted when [on], as the game shows the selected item);
+/// [fallback] with RetroArch or before the game has loaded the icons.
+class _GameIcon extends StatelessWidget {
+  const _GameIcon({required this.id, required this.on, required this.fallback});
+  final String id;
+  final bool on;
+  final Widget fallback;
+
+  /// Logical pixels per SNES pixel.
+  static const scale = 2.0;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!Get.isRegistered<TileIconController>()) return fallback;
+    final icons = Get.find<TileIconController>();
+    return Obx(() {
+      final img = icons.image(id, on: on);
+      if (img == null) return fallback;
+      return RawImage(
+        image: img,
+        width: img.width * scale,
+        height: img.height * scale,
+        fit: BoxFit.fill,
+        filterQuality: FilterQuality.none,
+      );
+    });
   }
 }
 
@@ -373,6 +470,88 @@ class _MapView extends StatelessWidget {
         ),
       );
     });
+  }
+}
+
+/// The whole area map on the bottom screen, to pan and zoom with the
+/// fingers; opens centred on Samus. The X button closes it.
+class _FullMap extends StatelessWidget {
+  const _FullMap({required this.s, required this.map, required this.c});
+  final SmState s;
+  final SmMap map;
+  final SmPanelController c;
+
+  /// Logical pixels per map tile at zoom 1.
+  static const tile = 32.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Container(
+      decoration: Snes.panel(),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(children: [
+        Positioned.fill(
+          child: LayoutBuilder(builder: (context, box) {
+            if (!c.mapCentred && box.maxWidth > 0) {
+              c.mapCentred = true;
+              final at = map.samus ?? (SmMap.width ~/ 2, SmMap.height ~/ 2);
+              final dx = box.maxWidth / 2 - (at.$1 + 0.5) * tile;
+              final dy = box.maxHeight / 2 - (at.$2 + 0.5) * tile;
+              c.mapTransform.value = Matrix4.translationValues(dx, dy, 0);
+            }
+            return InteractiveViewer(
+              transformationController: c.mapTransform,
+              constrained: false,
+              boundaryMargin: EdgeInsets.symmetric(
+                horizontal: box.maxWidth / 2,
+                vertical: box.maxHeight / 2,
+              ),
+              minScale: 0.3,
+              maxScale: 4,
+              child: SizedBox(
+                width: SmMap.width * tile,
+                height: SmMap.height * tile,
+                child: map.known
+                    ? CustomPaint(
+                        painter: _MapPainter(
+                          map: map,
+                          x0: 0,
+                          y0: 0,
+                          cols: SmMap.width,
+                          rows: SmMap.height,
+                          samus: map.samus,
+                          grid: Snes.edge,
+                          room: _MapView.room,
+                          marker: SmPanel.orange,
+                        ),
+                      )
+                    : null,
+              ),
+            );
+          }),
+        ),
+        Positioned(
+          left: 16,
+          top: 12,
+          right: 80,
+          child: Text(s.area ?? '?',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: t.titleLarge?.copyWith(color: SmPanel.orange, fontWeight: FontWeight.w800)),
+        ),
+        Positioned(
+          right: 8,
+          top: 8,
+          child: IconButton.filledTonal(
+            onPressed: c.closeMap,
+            tooltip: 'sm_map_close'.tr,
+            icon: const Icon(Icons.close_rounded, size: 28),
+            style: IconButton.styleFrom(minimumSize: const Size(56, 56)),
+          ),
+        ),
+      ]),
+    );
   }
 }
 

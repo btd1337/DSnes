@@ -62,6 +62,7 @@ const Map<String, String> esES = {
   'sm_reserve_auto': "automática",
   'sm_reserve_manual': "manual",
   'sm_map': "Mapa",
+  'sm_map_close': 'Cerrar mapa',
   'smk_radar': "Radar",
   'smk_standings': "Posiciones",
   'smk_position': "Posición",

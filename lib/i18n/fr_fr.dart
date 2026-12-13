@@ -63,6 +63,7 @@ const Map<String, String> frFR = {
   'sm_reserve_auto': "auto",
   'sm_reserve_manual': "manuelle",
   'sm_map': "Carte",
+  'sm_map_close': 'Fermer la carte',
   'smk_radar': "Radar",
   'smk_standings': "Classement",
   'smk_position': "Position",

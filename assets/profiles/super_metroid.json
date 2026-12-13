@@ -67,6 +67,106 @@
       ]
     }
   },
+  "tiles": {
+    "_comment": "Icons drawn from the game's own HUD tiles in video RAM (in-app emulator only); tilemap words as the game writes them. The HUD is BG3 in mode 1 with its tiles at $5000 ($80:87B4-87E1, Bank $80 L1432-1451). Read only during gameplay (game state 8), when the HUD tiles are loaded.",
+    "missiles": {
+      "bg": 3,
+      "bpp": 2,
+      "cols": 3,
+      "tiles": [
+        "344B",
+        "3449",
+        "744B",
+        "344C",
+        "344A",
+        "744C"
+      ],
+      "highlight": 4,
+      "when": {
+        "watch": "game_state",
+        "values": [
+          "8"
+        ]
+      },
+      "source": "https://github.com/yuriks/pjboy-sm-bank-logs/blob/46869d769e2d96a372ad52a915a4d8004357b52c/Bank%20%2480.asm#L4054-4056 (Missiles HUD tilemap, palette 5; $80:9CEA uses palette 4 for the highlighted item)"
+    },
+    "supers": {
+      "bg": 3,
+      "bpp": 2,
+      "cols": 2,
+      "tiles": [
+        "3434",
+        "7434",
+        "3435",
+        "7435"
+      ],
+      "highlight": 4,
+      "when": {
+        "watch": "game_state",
+        "values": [
+          "8"
+        ]
+      },
+      "source": "https://github.com/yuriks/pjboy-sm-bank-logs/blob/46869d769e2d96a372ad52a915a4d8004357b52c/Bank%20%2480.asm#L4059-4061 (Super missiles HUD tilemap, palette 5; $80:9CEA uses palette 4 for the highlighted item)"
+    },
+    "power_bombs": {
+      "bg": 3,
+      "bpp": 2,
+      "cols": 2,
+      "tiles": [
+        "3436",
+        "7436",
+        "3437",
+        "7437"
+      ],
+      "highlight": 4,
+      "when": {
+        "watch": "game_state",
+        "values": [
+          "8"
+        ]
+      },
+      "source": "https://github.com/yuriks/pjboy-sm-bank-logs/blob/46869d769e2d96a372ad52a915a4d8004357b52c/Bank%20%2480.asm#L4063-4065 (Power bombs HUD tilemap, palette 5; $80:9CEA uses palette 4 for the highlighted item)"
+    },
+    "grapple": {
+      "bg": 3,
+      "bpp": 2,
+      "cols": 2,
+      "tiles": [
+        "3438",
+        "7438",
+        "3439",
+        "7439"
+      ],
+      "highlight": 4,
+      "when": {
+        "watch": "game_state",
+        "values": [
+          "8"
+        ]
+      },
+      "source": "https://github.com/yuriks/pjboy-sm-bank-logs/blob/46869d769e2d96a372ad52a915a4d8004357b52c/Bank%20%2480.asm#L4067-4069 (Grapple HUD tilemap, palette 5; $80:9CEA uses palette 4 for the highlighted item)"
+    },
+    "xray": {
+      "bg": 3,
+      "bpp": 2,
+      "cols": 2,
+      "tiles": [
+        "343A",
+        "743A",
+        "343B",
+        "743B"
+      ],
+      "highlight": 4,
+      "when": {
+        "watch": "game_state",
+        "values": [
+          "8"
+        ]
+      },
+      "source": "https://github.com/yuriks/pjboy-sm-bank-logs/blob/46869d769e2d96a372ad52a915a4d8004357b52c/Bank%20%2480.asm#L4071-4073 (X-ray HUD tilemap, palette 5; $80:9CEA uses palette 4 for the highlighted item)"
+    }
+  },
   "watch": [
     {
       "id": "game_state",

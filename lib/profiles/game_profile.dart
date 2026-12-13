@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import '../core/memory/block_planner.dart';
 import '../core/memory/memory_source.dart';
 import '../core/screen/screen_region.dart';
+import '../core/screen/tile_icon.dart';
 
 /// How a watched value is turned from raw bytes into an int.
 enum Decoder {
@@ -222,6 +223,7 @@ class GameProfile {
     this.constants = const {},
     this.scene,
     this.screen = const {},
+    this.tiles = const {},
     this.topCrop,
   });
 
@@ -235,6 +237,10 @@ class GameProfile {
   /// Parts of the game picture shown on the bottom screen (in-app emulator
   /// only), by id.
   final Map<String, ScreenRegion> screen;
+
+  /// Icons drawn from the game's background tiles (in-app emulator only), by
+  /// id.
+  final Map<String, TileIcon> tiles;
 
   /// Tells a level apart from menus and maps; null when the profile has no
   /// such rule.
@@ -314,6 +320,14 @@ class GameProfile {
       for (final e in ((j['screen'] as Map?) ?? const {}).entries)
         if (!e.key.toString().startsWith('_') && e.value is Map)
           e.key.toString(): ScreenRegion.fromJson(
+            e.key.toString(),
+            (e.value as Map).cast<String, dynamic>(),
+          ),
+    },
+    tiles: {
+      for (final e in ((j['tiles'] as Map?) ?? const {}).entries)
+        if (!e.key.toString().startsWith('_') && e.value is Map)
+          e.key.toString(): TileIcon.fromJson(
             e.key.toString(),
             (e.value as Map).cast<String, dynamic>(),
           ),
