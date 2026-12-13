@@ -2,11 +2,30 @@ import 'package:dsnes/i18n/app_translations.dart';
 import 'package:dsnes/profiles/game_profile.dart';
 import 'package:dsnes/profiles/super_metroid/sm_game.dart';
 import 'package:dsnes/profiles/super_metroid/sm_panel.dart';
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 
 void main() {
+  test('advanced view crops the HUD while playing, not on the pause screen', () {
+    final p = GameProfile.fromJson(
+        jsonDecode(File('assets/profiles/super_metroid.json').readAsStringSync()) as Map<String, dynamic>);
+    final c = p.topCrop!;
+    expect((c.y, c.h), (31, 193));
+    for (final s in [0x8, 0xA, 0x12, 0x1B]) {
+      expect(c.scene!.inLevel({'game_state': s}), isTrue, reason: 'state $s');
+    }
+    for (final s in [0x4, 0xF, 0x13, 0x2A]) {
+      expect(c.scene!.inLevel({'game_state': s}), isFalse, reason: 'state $s');
+    }
+    expect(p.inLevel({'game_state': 0xF}), isTrue, reason: 'the panel stays on while paused');
+    expect(SmState({'hud_item': 2}).hudItem, 2);
+  });
+
+
   test('unknown values stay unknown', () {
     final s = SmState(const {});
     expect(s.area, isNull);

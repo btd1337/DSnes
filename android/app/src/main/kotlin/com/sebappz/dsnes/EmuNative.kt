@@ -28,6 +28,9 @@ object EmuNative {
     /** Lines of the 224 shown on the top screen (0 = all), for its layout. */
     @Volatile var cropLines: Int = 0
 
+    /** The cropped strip fills the screen's height (SMK) instead of keeping the picture's scale. */
+    @Volatile var cropFill: Boolean = false
+
     /** Called on the main thread when [cropLines] changes (EmulatorActivity). */
     var onCropChanged: (() -> Unit)? = null
     private val main = android.os.Handler(android.os.Looper.getMainLooper())
@@ -75,8 +78,10 @@ object EmuNative {
                     call.argument<Int>("objNameselect") ?: 0,
                     call.argument<Boolean>("keepColorMath") ?: true,
                 )
-                if (h != cropLines) {
+                val fill = call.argument<Boolean>("fill") ?: false
+                if (h != cropLines || fill != cropFill) {
                     cropLines = h
+                    cropFill = fill
                     main.post { onCropChanged?.invoke() }
                 }
                 result.success(null)

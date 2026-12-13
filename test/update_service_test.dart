@@ -41,6 +41,14 @@ void main() {
     await expectNone(() async => throw Exception('offline'));
   });
 
+  test('keeps the release notes without the install section', () {
+    final r = AppRelease.fromJson({
+      'tag_name': 'v0.4.2',
+      'body': '## What\'s new\r\n- **Advanced view** for Super Metroid.\r\n\r\n## Install\r\nDownload the APK.\r\nSHA-256: `abc`',
+    });
+    expect(r.notes, "## What's new\n- **Advanced view** for Super Metroid.");
+  });
+
   test('a manual check says what it found', () async {
     UpdateService make(Future<Map<String, dynamic>?> Function() f) =>
         UpdateService(installedVersion: () async => '0.4.0', fetchLatest: f);

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../ui/app_theme.dart';
+import '../common/crop_toggle.dart';
 import '../game_profile.dart';
 import 'sm_game.dart';
 
@@ -164,6 +165,7 @@ class _MapPage extends StatelessWidget {
             child: _MapView(map: map),
           ),
         ),
+        if (s.v['game_state'] != null) ...[const SizedBox(height: 8), const CropToggle()],
       ],
     );
   }
@@ -181,28 +183,54 @@ class _Hud extends StatelessWidget {
     final tanks = s.tanks ?? 0;
     final full = s.fullTanks ?? 0;
     final reserveMax = s.v['reserve_max'];
-    Widget ammo(String label, String key, Color color) {
+    final selected = s.hudItem;
+    // Selected item, framed in its colour as the game highlights it.
+    Widget slot({required bool on, required Color color, required Widget child}) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+          decoration: BoxDecoration(
+            color: on ? color.withValues(alpha: 0.18) : Colors.transparent,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: on ? color : Colors.transparent, width: 1.5),
+          ),
+          child: child,
+        );
+    Widget ammo(String label, String key, Color color, int index) {
       final max = s.v['${key}_max'];
       return Expanded(
         child: Opacity(
           opacity: max == 0 ? 0.35 : 1,
-          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Container(
-              width: 10,
-              height: 10,
-              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          child: slot(
+            on: selected == index,
+            color: color,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              ),
+              const SizedBox(width: 6),
+              Text(label, maxLines: 1, style: t.labelMedium?.copyWith(color: Snes.muted)),
+              const SizedBox(width: 6),
+              Text('${_n(s.v[key])}/${_n(max)}',
+                  style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+            ]),
             ),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: t.labelMedium?.copyWith(color: Snes.muted)),
-            ),
-            const SizedBox(width: 6),
-            Text('${_n(s.v[key])}/${_n(max)}',
-                style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-          ]),
+          ),
+        ),
+      );
+    }
+
+    // Grapple and X-ray, once collected.
+    Widget tool(SmItem item, IconData icon, int index) {
+      if (s.has(item) != true) return const SizedBox.shrink();
+      return Padding(
+        padding: const EdgeInsets.only(left: 4),
+        child: slot(
+          on: selected == index,
+          color: Snes.lavender,
+          child: Icon(icon, size: 18, color: selected == index ? Snes.lavender : Snes.muted),
         ),
       );
     }
@@ -251,9 +279,11 @@ class _Hud extends StatelessWidget {
           ]),
           const SizedBox(height: 8),
           Row(children: [
-            ammo('Missiles', 'missiles', Snes.red),
-            ammo('Super', 'supers', Snes.green),
-            ammo('P. Bombs', 'power_bombs', Snes.yellow),
+            ammo('Missiles', 'missiles', Snes.red, 1),
+            ammo('Super', 'supers', Snes.green, 2),
+            ammo('P. Bombs', 'power_bombs', Snes.yellow, 3),
+            tool(smItems.firstWhere((i) => i.name == 'Grapple Beam'), Icons.link_rounded, 4),
+            tool(smItems.firstWhere((i) => i.name == 'X-Ray Scope'), Icons.visibility_rounded, 5),
           ]),
         ],
       ),

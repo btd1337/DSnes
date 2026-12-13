@@ -25,6 +25,7 @@
     "_comment": "Advanced view. While racing, the top screen shows only the race view (base lines 0-106); the course map below it is replaced by the radar on the bottom screen. Measured on a 1P Grand Prix frame from the built-in emulator (black band at lines 107-114).",
     "y": 0,
     "h": 107,
+    "fill": true,
     "hide": {
       "_comment": "HUD shown on the bottom screen panel instead, found by redrawing a 1P race frame on the AYN Thor without one PPU layer or sprite group at a time: the time and item box are BG2 on the mode 0 sky lines (the hills and trees are BG3/BG4); lives and coins are 8x8 sprites with palette 4 from the first name table (karts use palettes 0-3, and ROUND/GIVE UP text the second name table); the big place number is drawn with color math on the mode 7 lines.",
       "bgMode0": 2,

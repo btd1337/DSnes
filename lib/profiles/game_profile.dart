@@ -168,6 +168,8 @@ class TopCrop {
     this.objPalette = -1,
     this.objNameselect = 0,
     this.keepColorMath = true,
+    this.scene,
+    this.fill = false,
   });
 
   final int y;
@@ -183,6 +185,14 @@ class TopCrop {
   /// False turns color math off on mode 7 lines.
   final bool keepColorMath;
 
+  /// When the crop applies, if not the whole time the profile's scene is in a
+  /// level (e.g. Super Metroid's pause screen is in a level but full screen).
+  final SceneRule? scene;
+
+  /// The cropped strip fills the top screen's height (SMK's short race view).
+  /// Otherwise it keeps the whole picture's scale, centered.
+  final bool fill;
+
   bool get cleans => hideBg != 0 || objPalette >= 0 || !keepColorMath;
 
   factory TopCrop.fromJson(Map<String, dynamic> j) {
@@ -194,6 +204,10 @@ class TopCrop {
       objPalette: (hide['objPalette'] as num?)?.toInt() ?? -1,
       objNameselect: (hide['objNameselect'] as num?)?.toInt() ?? 0,
       keepColorMath: hide['colorMathMode7'] != true,
+      fill: j['fill'] == true,
+      scene: j['scene'] is Map
+          ? SceneRule.fromJson((j['scene'] as Map).cast<String, dynamic>())
+          : null,
     );
   }
 }

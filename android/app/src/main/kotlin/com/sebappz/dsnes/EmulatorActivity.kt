@@ -179,15 +179,30 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
                 val w = r - l
                 val h = b - t
                 val lines = EmuNative.cropLines.takeIf { it in 1..223 } ?: 224
-                var sw = w
-                var sh = w * 3 * lines / (4 * 224)
-                if (sh > h) {
-                    sh = h
-                    sw = h * 4 * 224 / (3 * lines)
+                var sw: Int
+                var sh: Int
+                if (lines < 224 && !EmuNative.cropFill) {
+                    // Cropped, same scale as the whole picture: only the HUD
+                    // band goes, the game is not stretched, and it is centered.
+                    sw = w
+                    sh = w * 3 / 4
+                    if (sh > h) {
+                        sh = h
+                        sw = h * 4 / 3
+                    }
+                    sh = sh * lines / 224
+                } else {
+                    sw = w
+                    sh = w * 3 * lines / (4 * 224)
+                    if (sh > h) {
+                        sh = h
+                        sw = h * 4 * 224 / (3 * lines)
+                    }
+                    // Cropped to fill the height (SMK's race view): narrower
+                    // than 4:3, between it and square pixels, so the wide
+                    // strip does not look stretched.
+                    if (lines < 224) sw = sw * 6 / 7
                 }
-                // Cropped (advanced view): narrower than 4:3, between it and
-                // square pixels, so the wide strip does not look stretched.
-                if (lines < 224) sw = sw * 6 / 7
                 val x = (w - sw) / 2
                 val y = (h - sh) / 2
                 surface.layout(x, y, x + sw, y + sh)

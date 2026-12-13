@@ -48,6 +48,25 @@
       "26"
     ]
   },
+  "topCrop": {
+    "_comment": "Advanced view: the top screen shows the game from base line 31 down, without the HUD (energy, ammo, selected item, minimap), which the bottom screen panel shows. The HUD is drawn by IRQ commands 4/6 at the top of the frame (PJBoy RAM map, $AB). Measured on the AYN Thor in a Crateria room with the built-in emulator: the picture below the HUD starts at line 31 of 224.",
+    "y": 31,
+    "h": 193,
+    "scene": {
+      "_comment": "Only while the room is drawn under the HUD: game states 7, 8 (gameplay), 9-Bh (doors), Ch and 12h (pausing and unpausing fades, gameplay active) and 1Bh (reserve tanks auto). Not on the pause screens (Dh-11h), which are full screen. https://github.com/yuriks/pjboy-sm-bank-logs/blob/46869d769e2d96a372ad52a915a4d8004357b52c/RAM%20map.asm#L1086-1131",
+      "watch": "game_state",
+      "levelValues": [
+        "7",
+        "8",
+        "9",
+        "A",
+        "B",
+        "C",
+        "12",
+        "1B"
+      ]
+    }
+  },
   "watch": [
     {
       "id": "game_state",
@@ -140,6 +159,13 @@
       "address": "0x7E09D0",
       "decoder": "u16le",
       "source": "https://github.com/yuriks/pjboy-sm-bank-logs/blob/46869d769e2d96a372ad52a915a4d8004357b52c/RAM%20map.asm#L1224 ($09D0: Samus max power bombs); https://github.com/testyourmine/sm_rewrite/blob/523787384a7c912153883b21714f5edabf4e2406/src/variables.h#L454"
+    },
+    {
+      "id": "hud_item",
+      "address": "0x7E09D2",
+      "decoder": "u16le",
+      "todo": "0 nothing, 1 missiles, 2 super missiles, 3 power bombs, 4 grapple beam, 5 x-ray",
+      "source": "https://github.com/yuriks/pjboy-sm-bank-logs/blob/46869d769e2d96a372ad52a915a4d8004357b52c/RAM%20map.asm#L1225-1232 ($09D2: HUD item index; 0 nothing, 1 missiles, 2 super missiles, 3 power bombs, 4 grapple beam, 5 x-ray)"
     },
     {
       "id": "reserve_max",
