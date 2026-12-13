@@ -41,6 +41,25 @@ void main() {
     await expectNone(() async => throw Exception('offline'));
   });
 
+  test('a manual check says what it found', () async {
+    UpdateService make(Future<Map<String, dynamic>?> Function() f) =>
+        UpdateService(installedVersion: () async => '0.4.0', fetchLatest: f);
+
+    final newer = make(() async => {'tag_name': 'v0.4.1'});
+    expect(await newer.check(), UpdateCheck.newer);
+    expect(newer.current.value, '0.4.0');
+    expect(newer.checking.value, isFalse);
+    expect(await make(() async => {'tag_name': 'v0.4.0'}).check(), UpdateCheck.upToDate);
+    expect(await make(() async => throw Exception('offline')).check(), UpdateCheck.failed);
+  });
+
+  test('an update without an APK is not installed in the app', () async {
+    final s = UpdateService();
+    const r = AppRelease(version: '0.4.1', url: 'https://github.com/zhelon/DSnes/releases');
+    expect(await s.install(r), UpdateInstall.failed);
+    expect(s.progress.value, isNull);
+  });
+
   test('theme setting defaults to dark and round-trips', () {
     expect(const AppConfig().lightTheme, isFalse);
     expect(AppConfig.decode(const AppConfig(lightTheme: true).encode()).lightTheme, isTrue);

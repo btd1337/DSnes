@@ -35,6 +35,7 @@ Future<void> main() async {
   Get.put(CoverService(), permanent: true);
   Get.put(ControlsService(), permanent: true);
   final updates = Get.put(UpdateService(), permanent: true);
+  updates.loadVersion();
 
   runApp(GetMaterialApp(
     debugShowCheckedModeBanner: false,

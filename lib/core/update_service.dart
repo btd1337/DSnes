@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:path_provider/path_provider.dart';
 
 /// A newer DSnes release on GitHub.
 class AppRelease {
@@ -34,9 +35,16 @@ class AppRelease {
   }
 }
 
-/// Checks once per start whether GitHub has a newer release than the
-/// installed version. Only the public releases API is contacted; nothing
-/// about the user is sent.
+/// What a check found.
+enum UpdateCheck { newer, upToDate, failed }
+
+/// How an in-app update ended.
+enum UpdateInstall { started, needsPermission, failed }
+
+/// Checks whether GitHub has a newer release than the installed version, once
+/// per start and from Settings, and downloads and installs its APK. Only the
+/// public releases API and the release's APK are fetched; nothing about the
+/// user is sent.
 class UpdateService extends GetxService {
   UpdateService({this.fetchLatest, this.installedVersion});
 
@@ -54,17 +62,88 @@ class UpdateService extends GetxService {
   /// The user closed the message for this run.
   bool dismissed = false;
 
-  Future<void> check() async {
+  /// Installed version, once known.
+  final current = RxnString();
+
+  /// A check is running.
+  final checking = false.obs;
+
+  /// Download progress (0-1) while an APK downloads, else null.
+  final progress = RxnDouble();
+
+  Future<UpdateCheck> check() async {
+    checking.value = true;
     try {
-      final current = await (installedVersion ?? _installed)();
+      final installed = await (installedVersion ?? _installed)();
+      current.value = installed;
       final json = await (fetchLatest ?? _fetch)();
-      if (current == null || json == null) return;
-      if (json['draft'] == true || json['prerelease'] == true) return;
+      if (installed == null || json == null) return UpdateCheck.failed;
+      if (json['draft'] == true || json['prerelease'] == true) return UpdateCheck.upToDate;
       final r = AppRelease.fromJson(json);
-      if (isNewer(r.version, current)) available.value = r;
+      if (!isNewer(r.version, installed)) return UpdateCheck.upToDate;
+      available.value = r;
+      return UpdateCheck.newer;
     } catch (_) {
-      // Offline or rate-limited: try again next start.
+      // Offline or rate-limited: try again later.
+      return UpdateCheck.failed;
+    } finally {
+      checking.value = false;
     }
+  }
+
+  /// Downloads [r]'s APK and hands it to the system installer, which asks the
+  /// user to confirm. Android first needs DSnes allowed to install apps: then
+  /// its settings page opens and nothing is downloaded.
+  Future<UpdateInstall> install(AppRelease r) async {
+    final url = r.apkUrl;
+    if (url == null || progress.value != null) return UpdateInstall.failed;
+    try {
+      if (await _channel.invokeMethod<bool>('canInstallApks') != true) {
+        await _channel.invokeMethod<void>('openInstallPermission');
+        return UpdateInstall.needsPermission;
+      }
+      progress.value = 0;
+      final file = File('${(await getTemporaryDirectory()).path}/dsnes-update.apk');
+      await _download(Uri.parse(url), file);
+      await _channel.invokeMethod<void>('installApk', {'path': file.path});
+      return UpdateInstall.started;
+    } catch (_) {
+      return UpdateInstall.failed;
+    } finally {
+      progress.value = null;
+    }
+  }
+
+  Future<void> _download(Uri url, File file) async {
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 15);
+    try {
+      final req = await client.getUrl(url);
+      req.headers.set(HttpHeaders.userAgentHeader, 'DSnes');
+      final res = await req.close();
+      if (res.statusCode != 200) throw HttpException('HTTP ${res.statusCode}', uri: url);
+      final total = res.contentLength;
+      var got = 0;
+      final sink = file.openWrite();
+      try {
+        await for (final chunk in res.timeout(const Duration(seconds: 30))) {
+          sink.add(chunk);
+          got += chunk.length;
+          if (total > 0) progress.value = got / total;
+        }
+      } finally {
+        await sink.close();
+      }
+      if (total > 0 && got != total) throw const HttpException('Incomplete download');
+    } finally {
+      client.close();
+    }
+  }
+
+  /// Reads the installed version without asking GitHub.
+  Future<void> loadVersion() async {
+    try {
+      current.value = await (installedVersion ?? _installed)();
+    } catch (_) {}
   }
 
   static Future<String?> _installed() => _channel.invokeMethod<String>('appVersion');
