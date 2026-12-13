@@ -95,8 +95,10 @@ class WatchedAddress {
   }
 
   factory WatchedAddress.fromJson(Map<String, dynamic> j) {
-    final decoder = Decoder.values.firstWhere((d) => d.name == j['decoder'],
-        orElse: () => Decoder.u8);
+    final decoder = Decoder.values.firstWhere(
+      (d) => d.name == j['decoder'],
+      orElse: () => Decoder.u8,
+    );
     final defaultSize = switch (decoder) {
       Decoder.u16le => 2,
       Decoder.u24le => 3,
@@ -146,14 +148,13 @@ class ProfileDetection {
   }
 
   factory ProfileDetection.fromJson(Map<String, dynamic> j) => ProfileDetection(
-        systems: _strings(j['systems']),
-        crc32: _strings(j['crc32'])
-            .map((s) => int.tryParse(s, radix: 16))
-            .whereType<int>()
-            .toList(),
-        nameContains: _strings(j['nameContains']),
-        nameExcludes: _strings(j['nameExcludes']),
-      );
+    systems: _strings(j['systems']),
+    crc32: _strings(
+      j['crc32'],
+    ).map((s) => int.tryParse(s, radix: 16)).whereType<int>().toList(),
+    nameContains: _strings(j['nameContains']),
+    nameExcludes: _strings(j['nameExcludes']),
+  );
 }
 
 /// Data half of a game profile (loaded from `assets/profiles/<id>.json`).
@@ -240,8 +241,10 @@ class GameProfile {
   final Map<String, int?> constants;
 
   /// Every value key, all null (unknown).
-  Map<String, int?> get emptyValues =>
-      {for (final w in watches) for (final k in w.keys) k: null};
+  Map<String, int?> get emptyValues => {
+    for (final w in watches)
+      for (final k in w.keys) k: null,
+  };
 
   Iterable<WatchedAddress> get confirmed => watches.where((w) => w.isConfirmed);
 
@@ -261,8 +264,9 @@ class GameProfile {
         if (off < 0 || off + w.span > data.length) continue;
         for (var i = 0; i < w.count; i++) {
           final o = off + i * w.stride;
-          out[w.isArray ? WatchedAddress.elementKey(w.id, i) : w.id] =
-              w.decode(Uint8List.sublistView(data, o, o + w.size));
+          out[w.isArray ? WatchedAddress.elementKey(w.id, i) : w.id] = w.decode(
+            Uint8List.sublistView(data, o, o + w.size),
+          );
         }
         break;
       }
@@ -271,36 +275,45 @@ class GameProfile {
   }
 
   factory GameProfile.fromJson(Map<String, dynamic> j) => GameProfile(
-        id: j['id'] as String,
-        title: j['title'] as String,
-        detection: ProfileDetection.fromJson(
-            (j['detect'] as Map?)?.cast<String, dynamic>() ?? const {}),
-        watches: ((j['watch'] as List?) ?? const [])
-            .map((e) => WatchedAddress.fromJson((e as Map).cast<String, dynamic>()))
-            .toList(),
-        constants: {
-          for (final e in ((j['constants'] as Map?) ?? const {}).entries)
-            if (!e.key.toString().startsWith('_'))
-              e.key.toString(): _parseInt(e.value is Map ? (e.value as Map)['value'] : e.value),
-        },
-        scene: j['scene'] is Map
-            ? SceneRule.fromJson((j['scene'] as Map).cast<String, dynamic>())
-            : null,
-        topCrop: j['topCrop'] is Map
-            ? TopCrop.fromJson((j['topCrop'] as Map).cast<String, dynamic>())
-            : null,
-        screen: {
-          for (final e in ((j['screen'] as Map?) ?? const {}).entries)
-            if (!e.key.toString().startsWith('_') && e.value is Map)
-              e.key.toString(): ScreenRegion.fromJson(
-                  e.key.toString(), (e.value as Map).cast<String, dynamic>()),
-        },
-      );
+    id: j['id'] as String,
+    title: j['title'] as String,
+    detection: ProfileDetection.fromJson(
+      (j['detect'] as Map?)?.cast<String, dynamic>() ?? const {},
+    ),
+    watches: ((j['watch'] as List?) ?? const [])
+        .map((e) => WatchedAddress.fromJson((e as Map).cast<String, dynamic>()))
+        .toList(),
+    constants: {
+      for (final e in ((j['constants'] as Map?) ?? const {}).entries)
+        if (!e.key.toString().startsWith('_'))
+          e.key.toString(): _parseInt(
+            e.value is Map ? (e.value as Map)['value'] : e.value,
+          ),
+    },
+    scene: j['scene'] is Map
+        ? SceneRule.fromJson((j['scene'] as Map).cast<String, dynamic>())
+        : null,
+    topCrop: j['topCrop'] is Map
+        ? TopCrop.fromJson((j['topCrop'] as Map).cast<String, dynamic>())
+        : null,
+    screen: {
+      for (final e in ((j['screen'] as Map?) ?? const {}).entries)
+        if (!e.key.toString().startsWith('_') && e.value is Map)
+          e.key.toString(): ScreenRegion.fromJson(
+            e.key.toString(),
+            (e.value as Map).cast<String, dynamic>(),
+          ),
+    },
+  );
 }
 
 /// "In a level" test on one watched value: the value is in [levelValues], or
 /// (when only [menuValues] is given) not in [menuValues]. Values are hex like
 /// addresses.
+///
+/// Or a plausibility check, for games whose WRAM holds junk before a save is
+/// loaded: the value is at most [max] (hex, like the values) and/or at most
+/// the value of the watch [atMost] (e.g. FP never above max FP).
 ///
 /// [all] adds more rules that must hold too: false if any is false, else
 /// null if any is unknown.
@@ -311,12 +324,16 @@ class SceneRule {
     this.levelValues = const [],
     this.menuValues = const [],
     this.all = const [],
+    this.max,
+    this.atMost,
   });
 
   final String? watch;
   final List<int> levelValues;
   final List<int> menuValues;
   final List<SceneRule> all;
+  final int? max;
+  final String? atMost;
 
   bool? inLevel(Map<String, int?> values) {
     if (watch == null && all.isEmpty) return null;
@@ -333,22 +350,30 @@ class SceneRule {
     final watch = this.watch!;
     final v = values[watch];
     if (v == null) return null;
+    if (max != null || atMost != null) {
+      if (max != null && v > max!) return false;
+      if (atMost == null) return true;
+      final limit = values[atMost];
+      return limit == null ? null : v <= limit;
+    }
     if (levelValues.isNotEmpty) return levelValues.contains(v);
     if (menuValues.isNotEmpty) return !menuValues.contains(v);
     return null;
   }
 
   factory SceneRule.fromJson(Map<String, dynamic> j) => SceneRule(
-        watch: j['watch'] as String?,
-        levelValues: _ints(j['levelValues']),
-        menuValues: _ints(j['menuValues']),
-        all: j['all'] is List
-            ? [
-                for (final e in j['all'] as List)
-                  if (e is Map) SceneRule.fromJson(e.cast<String, dynamic>()),
-              ]
-            : const [],
-      );
+    watch: j['watch'] as String?,
+    levelValues: _ints(j['levelValues']),
+    menuValues: _ints(j['menuValues']),
+    max: _parseInt(j['max']),
+    atMost: j['atMost'] as String?,
+    all: j['all'] is List
+        ? [
+            for (final e in j['all'] as List)
+              if (e is Map) SceneRule.fromJson(e.cast<String, dynamic>()),
+          ]
+        : const [],
+  );
 
   static List<int> _ints(Object? v) =>
       v is List ? v.map(_parseInt).whereType<int>().toList() : const [];

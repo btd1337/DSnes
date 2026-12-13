@@ -58,14 +58,20 @@ class LibraryBridge {
 
   /// Launches [path] in RetroArch. Returns null or an error code (a
   /// translation key).
+  /// [uri] (the library's content URI) is remembered natively so the bottom
+  /// screen can read graphics from the ROM (LastGame.kt).
   Future<String?> launch({
     required String path,
     required String package,
     required String core,
     String? corePath,
+    String? uri,
+    bool zip = false,
   }) =>
       _channel.invokeMethod<String>('launch', {
         'path': path,
+        'uri': uri,
+        'zip': zip,
         'package': package,
         'core': core,
         'corePath': corePath,

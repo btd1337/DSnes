@@ -10,6 +10,12 @@ extern "C" const unsigned char* dsnes_wram() {
   return SuperFamicom::cpu.wram;
 }
 
+// Writable view, for the emulation thread only (see the write queue in
+// dsnes_emu.cpp).
+extern "C" unsigned char* dsnes_wram_mut() {
+  return SuperFamicom::cpu.wram;
+}
+
 extern "C" unsigned dsnes_wram_size() {
   return sizeof(SuperFamicom::cpu.wram);
 }

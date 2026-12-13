@@ -37,6 +37,7 @@ extern "C" const unsigned char* dsnes_wram();
 extern "C" void dsnes_clean_top(int lines, int hideBg, int objPalette, int objNameselect,
                                 bool keepColorMath);
 extern "C" unsigned dsnes_wram_size();
+extern "C" unsigned char* dsnes_wram_mut();
 
 #define LOG_TAG "DSnesEmu"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
@@ -109,6 +110,31 @@ bool loadState(const std::string& path) {
   while ((n = std::fread(chunk, 1, sizeof chunk, f)) > 0) buf.insert(buf.end(), chunk, chunk + n);
   std::fclose(f);
   return !buf.empty() && retro_unserialize(buf.data(), buf.size());
+}
+
+// WRAM writes from the bottom screen (e.g. using an item), queued and applied
+// between frames on the emulation thread so the game never sees half a write.
+struct WramPatch {
+  int offset;
+  std::vector<uint8_t> bytes;
+};
+std::mutex g_writeMutex;
+std::vector<WramPatch> g_writes;
+
+void serviceWrites() {
+  std::vector<WramPatch> pending;
+  {
+    std::lock_guard<std::mutex> lock(g_writeMutex);
+    if (g_writes.empty()) return;
+    pending.swap(g_writes);
+  }
+  unsigned char* wram = dsnes_wram_mut();
+  int size = (int)dsnes_wram_size();
+  for (const auto& p : pending) {
+    if (p.offset < 0 || p.offset + (int)p.bytes.size() > size) continue;
+    std::memcpy(wram + p.offset, p.bytes.data(), p.bytes.size());
+  }
+  LOGI("applied %d WRAM write(s)", (int)pending.size());
 }
 
 // Runs a pending save / load request. Emulation thread only.
@@ -428,6 +454,7 @@ void emuThread(std::string romPath) {
 
   while (g_running) {
     serviceStateRequest();
+    serviceWrites();
     if (g_paused) {
       if (!wasPaused && g_stream) AAudioStream_requestPause(g_stream);
       wasPaused = true;
@@ -621,6 +648,20 @@ Java_com_sebappz_dsnes_EmuNative_nativeReadWram(JNIEnv* env, jclass, jint offset
   jbyteArray arr = env->NewByteArray(n);
   env->SetByteArrayRegion(arr, 0, n, reinterpret_cast<const jbyte*>(dsnes_wram() + offset));
   return arr;
+}
+
+// Queues bytes to write at a WRAM offset; applied before the next frame.
+// False when no game is running or the range is outside WRAM.
+JNIEXPORT jboolean JNICALL
+Java_com_sebappz_dsnes_EmuNative_nativeWriteWram(JNIEnv* env, jclass, jint offset, jbyteArray data) {
+  if (g_state.load() != 1 || data == nullptr) return JNI_FALSE;
+  int n = env->GetArrayLength(data);
+  if (offset < 0 || n <= 0 || offset + n > (int)dsnes_wram_size()) return JNI_FALSE;
+  WramPatch p{offset, std::vector<uint8_t>(n)};
+  env->GetByteArrayRegion(data, 0, n, reinterpret_cast<jbyte*>(p.bytes.data()));
+  std::lock_guard<std::mutex> lock(g_writeMutex);
+  g_writes.push_back(std::move(p));
+  return JNI_TRUE;
 }
 
 // Copies a rectangle of the last frame as RGBA bytes. x, y, w, h are in the

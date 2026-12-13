@@ -20,6 +20,7 @@ object EmuNative {
     /** 0 idle, 1 playing, 2 paused. */
     @JvmStatic external fun nativeState(): Int
     @JvmStatic external fun nativeReadWram(offset: Int, length: Int): ByteArray?
+    @JvmStatic external fun nativeWriteWram(offset: Int, data: ByteArray): Boolean
     @JvmStatic external fun nativeSetCrop(
         y: Int, h: Int, clean: Boolean, hideBg: Int, objPalette: Int, objNameselect: Int, keepColorMath: Boolean,
     )
@@ -49,6 +50,19 @@ object EmuNative {
                 val offset = call.argument<Int>("offset") ?: return result.error("bad_args", null, null)
                 val length = call.argument<Int>("length") ?: return result.error("bad_args", null, null)
                 result.success(nativeReadWram(offset, length))
+            }
+            "writeWram" -> {
+                // Patches applied together before the next frame (in-app
+                // emulator only; RetroArch is never written to).
+                val patches = call.argument<List<Map<String, Any>>>("patches")
+                    ?: return result.error("bad_args", null, null)
+                var ok = true
+                for (p in patches) {
+                    val offset = (p["offset"] as? Number)?.toInt() ?: return result.error("bad_args", null, null)
+                    val bytes = p["bytes"] as? ByteArray ?: return result.error("bad_args", null, null)
+                    ok = nativeWriteWram(offset, bytes) && ok
+                }
+                result.success(ok)
             }
             "setCrop" -> {
                 val y = call.argument<Int>("y") ?: 0

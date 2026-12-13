@@ -230,6 +230,12 @@ object BottomScreenController {
                     cm.setPrimaryClip(ClipData.newPlainText("DSnes", call.arguments as? String ?: ""))
                     result.success(null)
                 }
+                "readRom" -> Thread {
+                    // The last game's ROM, for graphics a profile draws
+                    // from it (see LastGame).
+                    val rom = LastGame.readRom(appContext)
+                    main.post { result.success(rom) }
+                }.start()
                 "hideSelf" -> {
                     // No game for a while (see PanelIdleWatch): close the
                     // panel and, in service mode, its service.
