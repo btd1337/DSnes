@@ -1,5 +1,5 @@
 // Redraws the top lines of the last frame without parts of a game's HUD, for
-// the advanced view of a split-screen game (e.g. Super Mario Kart, whose
+// the advanced view of a split-screen game (e.g. SMK, whose
 // time, item box, lives, coins and place are on the bottom screen panel).
 //
 // Compiled into the bsnes static library like wram.cpp; the submodule is not

@@ -11,7 +11,7 @@ body:
     id: game
     attributes:
       label: Game
-      description: Name as in the No-Intro set if you know it, e.g. "Super Mario World (USA)".
+      description: Name as in the No-Intro set if you know it, e.g. "Chrono Trigger (USA)".
     validations:
       required: true
   - type: textarea

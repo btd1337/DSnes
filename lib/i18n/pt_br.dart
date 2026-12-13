@@ -323,7 +323,7 @@ const Map<String, String> ptBR = {
       'Configurações → Vídeo → Escala → Escala inteira: cada pixel do SNES vira o mesmo número de pixels da tela, e a imagem fica nítida (4× = 1024×896 na tela de 1080p).',
   'gfx_hd_title': 'Mode 7 em HD e tela larga (bsnes_hd_beta)',
   'gfx_hd_body':
-      'O núcleo bsnes_hd_beta redesenha o Mode 7 (o chão que gira em F-Zero, Mario Kart, Pilotwings) em resolução maior e pode alargá-lo para 16:9. Ajuste em Menu rápido → Opções do núcleo. Os Donkey Kong Country e o ISS Deluxe quase não usam Mode 7. Escolha o núcleo por jogo com um toque longo na biblioteca.',
+      'O núcleo bsnes_hd_beta redesenha o Mode 7 (o chão que gira em F-Zero, Pilotwings) em resolução maior e pode alargá-lo para 16:9. Ajuste em Menu rápido → Opções do núcleo. Os Donkey Kong Country e o ISS Deluxe quase não usam Mode 7. Escolha o núcleo por jogo com um toque longo na biblioteca.',
   'gfx_patches_title': 'ROM hacks e traduções (patches)',
   'gfx_patches_body':
       'Coloque o arquivo .ips, .bps ou .ups ao lado da ROM com o mesmo nome (Jogo.sfc + Jogo.bps). O RetroArch aplica ao carregar e a ROM não é alterada. A biblioteca marca esses jogos com PATCH.',

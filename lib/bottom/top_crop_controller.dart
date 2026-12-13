@@ -6,7 +6,7 @@ import '../profiles/game_profile.dart';
 import '../profiles/profile_engine.dart';
 
 /// Crops the in-app emulator's top-screen picture to the profile's
-/// `topCrop` while in a level (e.g. Super Mario Kart's race view, its map
+/// `topCrop` while in a level (e.g. SMK's race view, its map
 /// half being on the bottom screen). The player can turn it off. RetroArch
 /// is not affected.
 class TopCropController extends GetxService {

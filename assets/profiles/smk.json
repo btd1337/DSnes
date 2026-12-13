@@ -1,7 +1,7 @@
 {
-  "id": "super_mario_kart",
-  "title": "Super Mario Kart",
-  "_comment": "SNES bus addresses ($7E0000-$7FFFFF = WRAM). Sources cover \"Super Mario Kart (USA)\" (CRC32 CD80DB86); the PAL and Japanese versions are not covered and not matched by CRC. Racers are 8 structs at $7E1000 + 100h x i (0 = player 1, 1 = player 2 or the Time Trial ghost). The course is 1024x1024 pixels. DSnes draws the radar itself (the course line from the checkpoint targets, the road the racers have driven, and the karts): no game graphics are used.",
+  "id": "smk",
+  "title": "SMK",
+  "_comment": "SNES bus addresses ($7E0000-$7FFFFF = WRAM). Sources cover the USA ROM (CRC32 CD80DB86); the PAL and Japanese versions are not covered and not matched by CRC. Racers are 8 structs at $7E1000 + 100h x i (0 = player 1, 1 = player 2 or the Time Trial ghost). The course is 1024x1024 pixels. DSnes draws the radar itself (the course line from the checkpoint targets, the road the racers have driven, and the karts): no game graphics are used.",
   "detect": {
     "systems": [],
     "crc32": [
@@ -11,7 +11,7 @@
       "Super Mario Kart"
     ],
     "nameExcludes": [],
-    "_source": "https://github.com/libretro/libretro-database/blob/c6bfd134a1161805429f1cd28c7a981d25df7b78/metadat/no-intro/Nintendo%20-%20Super%20Nintendo%20Entertainment%20System.dat#L15351-L15353 (Super Mario Kart (USA): crc CD80DB86; Europe 56410E5E and Japan C8002453 at #L15341-L15348 are not listed: their addresses are unverified)"
+    "_source": "https://github.com/libretro/libretro-database/blob/c6bfd134a1161805429f1cd28c7a981d25df7b78/metadat/no-intro/Nintendo%20-%20Super%20Nintendo%20Entertainment%20System.dat#L15351-L15353 (USA: crc CD80DB86; Europe 56410E5E and Japan C8002453 at #L15341-L15348 are not listed: their addresses are unverified)"
   },
   "scene": {
     "_comment": "Panel while racing ($0036 = 02h or 0Eh, from BooView); menus and results show the box art.",
@@ -132,7 +132,7 @@
       "count": 8,
       "stride": 256,
       "todo": "Single source (BooView)",
-      "source": "https://github.com/MrL314/BooView/blob/cb48b6086b973f930e8f67a75e445a82d05d33ee/LuaSide.lua#L532-L533; https://github.com/MrL314/BooView/blob/cb48b6086b973f930e8f67a75e445a82d05d33ee/Objects.py#L21-L30 (racer +12h: 0 Mario, 2 Luigi, 4 Bowser, 6 Peach, 8 DK Jr., 10 Koopa Troopa, 12 Toad, 14 Yoshi; 8 racers at $1000 + 100h x i)"
+      "source": "https://github.com/MrL314/BooView/blob/cb48b6086b973f930e8f67a75e445a82d05d33ee/LuaSide.lua#L532-L533; https://github.com/MrL314/BooView/blob/cb48b6086b973f930e8f67a75e445a82d05d33ee/Objects.py#L21-L30 (racer +12h: 0 first character, 2 Luigi, 4 Bowser, 6 Peach, 8 DK Jr., 10 Koopa Troopa, 12 Toad, 14 Yoshi; 8 racers at $1000 + 100h x i)"
     },
     {
       "id": "racer_x",

@@ -3,11 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('prefills title and game field', () {
-    final u = GameRequest.issueUrl(' Super Mario World (USA) ');
+    final u = GameRequest.issueUrl(' Chrono Trigger (USA) ');
     expect(u.toString(), startsWith('https://github.com/zhelon/DSnes/issues/new?'));
     expect(u.queryParameters['template'], 'game_request.yml');
-    expect(u.queryParameters['title'], '[Game request] Super Mario World (USA)');
-    expect(u.queryParameters['game'], 'Super Mario World (USA)');
+    expect(u.queryParameters['title'], '[Game request] Chrono Trigger (USA)');
+    expect(u.queryParameters['game'], 'Chrono Trigger (USA)');
   });
 
   test('empty name leaves the field for GitHub', () {
