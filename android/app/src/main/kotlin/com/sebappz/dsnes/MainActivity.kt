@@ -71,6 +71,21 @@ class MainActivity : FlutterActivity() {
                 "appVersion" -> result.success(
                     packageManager.getPackageInfo(packageName, 0).versionName,
                 )
+                "canInstallApks" -> result.success(ApkInstaller.canInstall(this))
+                "openInstallPermission" -> {
+                    ApkInstaller.openPermission(this)
+                    result.success(null)
+                }
+                "installApk" -> {
+                    val path = call.argument<String>("path")
+                    if (path == null) {
+                        result.error("args", "path missing", null)
+                    } else {
+                        ApkInstaller.install(this, path) { error ->
+                            if (error == null) result.success(null) else result.error("install", error, null)
+                        }
+                    }
+                }
                 "canDrawOverlays" -> result.success(Settings.canDrawOverlays(this))
                 "requestOverlayPermission" -> {
                     startActivity(

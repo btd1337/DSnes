@@ -4,8 +4,10 @@ import 'package:get/get.dart';
 import '../core/app_config.dart';
 import '../core/display_bridge.dart';
 import '../core/status_text.dart';
+import '../core/update_service.dart';
 import '../i18n/app_translations.dart';
 import '../ui/app_theme.dart';
+import '../ui/update_dialog.dart';
 import 'games_sections.dart';
 import 'ra_login.dart';
 import 'settings_controller.dart';
@@ -575,6 +577,8 @@ class _About extends StatelessWidget {
         const SizedBox(height: 16),
         Text('about_desc'.tr, style: t.bodyMedium),
         const SizedBox(height: 16),
+        const _UpdateCard(),
+        const SizedBox(height: 16),
         _DevCard(
           icon: Icons.link_rounded,
           title: 'about_links'.tr,
@@ -584,6 +588,33 @@ class _About extends StatelessWidget {
             link(Icons.coffee_rounded, 'about_kofi'.tr, Snes.kofiUrl, 'ko-fi.com/sebappz'),
           ],
         ),
+      ],
+    );
+  }
+}
+
+/// Installed version and a manual check for a newer release.
+class _UpdateCard extends StatelessWidget {
+  const _UpdateCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final updates = Get.find<UpdateService>();
+    return _DevCard(
+      icon: Icons.system_update_rounded,
+      title: 'update_check'.tr,
+      children: [
+        Obx(() => ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text('update_version'.trParams({'version': updates.current.value ?? '…'})),
+              trailing: updates.checking.value
+                  ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.5))
+                  : FilledButton.tonalIcon(
+                      onPressed: checkForUpdates,
+                      icon: const Icon(Icons.refresh_rounded),
+                      label: Text('update_check'.tr),
+                    ),
+            )),
       ],
     );
   }
