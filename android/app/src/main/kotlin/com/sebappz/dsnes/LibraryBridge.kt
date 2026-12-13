@@ -74,7 +74,14 @@ class LibraryBridge(private val activity: Activity) {
                 background(result) { hashRom(Uri.parse(uri), zip) }
             }
             "retroArchPackages" -> result.success(installedRetroArch())
-            "launch" -> result.success(launch(call))
+            "launch" -> {
+                val error = launch(call)
+                val uri = call.argument<String>("uri")
+                if (error == null && uri != null) {
+                    LastGame.remember(activity, uri, call.argument<Boolean>("zip") ?: false)
+                }
+                result.success(error)
+            }
             "playInternal" -> {
                 val uri = call.argument<String>("uri") ?: return result.error("bad_args", null, null)
                 val zip = call.argument<Boolean>("zip") ?: false
@@ -89,6 +96,7 @@ class LibraryBridge(private val activity: Activity) {
                     .putExtra(EmulatorActivity.EXTRA_KEYS, android.os.Bundle().apply {
                         call.argument<Map<String, Int>>("keys")?.forEach { (k, v) -> putInt(k, v) }
                     })
+                LastGame.remember(activity, uri, zip)
                 background(result) { playInternal(Uri.parse(uri), zip, extras) }
             }
             else -> result.notImplemented()

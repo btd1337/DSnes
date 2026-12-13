@@ -220,6 +220,8 @@ class LibraryController extends GetxController {
         package: pkg,
         core: own ?? config.core,
         corePath: own == null ? config.corePath : null,
+        uri: g.uri,
+        zip: g.isZip,
       );
     } finally {
       launching.value = null;

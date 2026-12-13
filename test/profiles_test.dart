@@ -10,6 +10,10 @@ import 'package:get/get.dart';
 CoreStatus playing(String name) =>
     CoreStatus(state: CoreState.playing, system: 'super_nes', gameName: name);
 
+/// Addresses with no public source, filled in from a measurement on the
+/// AYN Thor with the maintainer's approval (see each watch's source).
+const _measuredOnly = {'smrpg.battle_fp', 'smrpg.party_status'};
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late ProfileRegistry registry;
@@ -23,7 +27,7 @@ void main() {
       for (final w in p.watches) {
         expect(w.source, isNotNull, reason: '${p.id}.${w.id} needs a source');
         // An address is only filled in with a source that can be checked.
-        if (w.isConfirmed) {
+        if (w.isConfirmed && !_measuredOnly.contains('${p.id}.${w.id}')) {
           expect(w.source, contains('https://'),
               reason: '${p.id}.${w.id}: a filled-in address needs a source URL');
         }
@@ -123,6 +127,7 @@ void main() {
       'Super Metroid (Japan, USA) (En,Ja)': 'super_metroid',
       'Super Metroid (Europe) (En,Fr,De)': 'super_metroid',
       'Super Mario Kart (USA)': 'super_mario_kart',
+      'Super Mario RPG - Legend of the Seven Stars (USA)': 'smrpg',
     };
     cases.forEach((name, id) {
       test(name, () => expect(registry.match(playing(name))?.id, id));
@@ -136,7 +141,7 @@ void main() {
   });
 
   group('panels render without overflow (bottom screen, all languages)', () {
-    for (final p in ['dkc1', 'dkc2', 'dkc3', 'issd', 'super_metroid', 'super_mario_kart']) {
+    for (final p in ['dkc1', 'dkc2', 'dkc3', 'issd', 'super_metroid', 'super_mario_kart', 'smrpg']) {
       for (final locale in AppLocales.supported) {
         testWidgets('$p ${AppLocales.tagOf(locale)}', (tester) async {
           // 1080x1240 px at 1.5x (the emulator's overlay display density).
