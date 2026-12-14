@@ -92,6 +92,7 @@ class LibraryBridge(private val activity: Activity) {
                     .putExtra(EmulatorActivity.EXTRA_SHOW_STATS, call.argument<Boolean>("showStats") ?: false)
                     .putExtra(EmulatorActivity.EXTRA_PHONE_LAYOUT, call.argument<String>("phoneLayout"))
                     .putExtra(EmulatorActivity.EXTRA_INLINE_PANEL, call.argument<Boolean>("inlinePanel") ?: false)
+                    .putExtra(EmulatorActivity.EXTRA_FF_VOLUME, call.argument<Int>("fastForwardVolume") ?: 100)
                     .putExtra(EmulatorActivity.EXTRA_TEXTS, android.os.Bundle().apply {
                         call.argument<Map<String, String>>("texts")?.forEach { (k, v) -> putString(k, v) }
                     })

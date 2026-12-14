@@ -26,6 +26,7 @@ class AppConfig {
     this.autoShowBottom = true,
     this.panelDisplayId = autoPanelDisplay,
     this.phoneLayout = PhoneLayout.portrait,
+    this.fastForwardSound = FastForwardSound.low,
     this.raUser,
     this.raApiKey,
   });
@@ -89,6 +90,9 @@ class AppConfig {
   /// Phones with one screen: how the built-in emulator shows a game.
   final PhoneLayout phoneLayout;
 
+  /// Built-in emulator: how loud the game is while fast-forwarding.
+  final FastForwardSound fastForwardSound;
+
   /// [panelDisplayId] value that lets DSnes pick the panel's display.
   static const autoPanelDisplay = -1;
 
@@ -137,6 +141,7 @@ class AppConfig {
     bool? autoShowBottom,
     int? panelDisplayId,
     PhoneLayout? phoneLayout,
+    FastForwardSound? fastForwardSound,
   }) =>
       AppConfig(
         host: host ?? this.host,
@@ -160,6 +165,7 @@ class AppConfig {
         autoShowBottom: autoShowBottom ?? this.autoShowBottom,
         panelDisplayId: panelDisplayId ?? this.panelDisplayId,
         phoneLayout: phoneLayout ?? this.phoneLayout,
+        fastForwardSound: fastForwardSound ?? this.fastForwardSound,
         raUser: raUser,
         raApiKey: raApiKey,
       );
@@ -211,6 +217,7 @@ class AppConfig {
         'autoShowBottom': autoShowBottom,
         'panelDisplayId': panelDisplayId,
         'phoneLayout': phoneLayout.name,
+        'fastForwardSound': fastForwardSound.name,
         'raUser': raUser,
         'raApiKey': raApiKey,
       };
@@ -250,6 +257,9 @@ class AppConfig {
       phoneLayout: PhoneLayout.values.firstWhere(
           (m) => m.name == j['phoneLayout'],
           orElse: () => d.phoneLayout),
+      fastForwardSound: FastForwardSound.values.firstWhere(
+          (m) => m.name == j['fastForwardSound'],
+          orElse: () => d.fastForwardSound),
       raUser: j['raUser'] as String?,
       raApiKey: j['raApiKey'] as String?,
     );
@@ -301,4 +311,25 @@ enum PhoneLayout {
   /// Sideways: the game fills the screen, the on-screen controller on its
   /// sides, no panel.
   landscape,
+}
+
+/// Built-in emulator: the game's sound while fast-forwarding. The music
+/// and effects come from the game itself, so they always speed up with it;
+/// this only sets how loud they are.
+enum FastForwardSound {
+  /// Full volume.
+  normal,
+
+  /// Quieter (30 %).
+  low,
+
+  /// Silent until fast-forward is released.
+  mute;
+
+  /// Volume in percent, as the emulator takes it.
+  int get volume => switch (this) {
+        FastForwardSound.normal => 100,
+        FastForwardSound.low => 30,
+        FastForwardSound.mute => 0,
+      };
 }

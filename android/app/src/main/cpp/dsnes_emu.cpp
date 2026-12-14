@@ -70,6 +70,7 @@ std::atomic<int> g_cleanBg{0}, g_cleanObjPalette{-1}, g_cleanObjName{0};
 // Stats, read from Kotlin.
 std::atomic<float> g_fps{0};          // frames presented per second
 std::atomic<float> g_coreMs{0};
+std::atomic<int> g_fastVolume{100};  // percent while fast-forwarding (Settings)
 std::atomic<bool> g_fast{false};      // R2 held: run two frames per paced frame
 bool g_skipOutput = false;            // emulation thread only: extra fast-forward frame       // average retro_run time, ms
 std::atomic<int> g_frameW{0}, g_frameH{0};
@@ -397,10 +398,18 @@ size_t audioSampleBatch(const int16_t* data, size_t frames) {
   uint32_t w = g_ringWrite.load(std::memory_order_relaxed);
   uint32_t space = kRingFrames - ringFill();
   uint32_t n = std::min<uint32_t>(space, (uint32_t)frames);  // drop on overflow
+  // Fast-forward: the game's sound speeds up with it, so it can be made
+  // quieter or silent. Silence is still written, it paces the frames.
+  int vol = g_fast ? g_fastVolume.load(std::memory_order_relaxed) : 100;
   for (uint32_t i = 0; i < n; ++i) {
     uint32_t idx = ((w + i) & (kRingFrames - 1)) * 2;
-    g_ring[idx] = data[i * 2];
-    g_ring[idx + 1] = data[i * 2 + 1];
+    if (vol >= 100) {
+      g_ring[idx] = data[i * 2];
+      g_ring[idx + 1] = data[i * 2 + 1];
+    } else {
+      g_ring[idx] = (int16_t)(data[i * 2] * vol / 100);
+      g_ring[idx + 1] = (int16_t)(data[i * 2 + 1] * vol / 100);
+    }
   }
   g_ringWrite.store(w + n, std::memory_order_release);
   return frames;
@@ -574,6 +583,11 @@ Java_com_sebappz_dsnes_EmulatorActivity_nativeSetSurface(JNIEnv* env, jclass, jo
 JNIEXPORT void JNICALL
 Java_com_sebappz_dsnes_EmulatorActivity_nativeSetFastForward(JNIEnv*, jclass, jboolean on) {
   g_fast = on == JNI_TRUE;
+}
+
+JNIEXPORT void JNICALL
+Java_com_sebappz_dsnes_EmulatorActivity_nativeSetFastForwardVolume(JNIEnv*, jclass, jint percent) {
+  g_fastVolume = std::clamp((int)percent, 0, 100);
 }
 
 JNIEXPORT void JNICALL

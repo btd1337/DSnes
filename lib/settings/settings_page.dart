@@ -37,30 +37,138 @@ const _sections = <_SectionDef>[
   _SectionDef('about', Icons.info_rounded, _About()),
 ];
 
-/// Settings: section menu on the left, the chosen section on the right.
+/// Text fields with their Save button: the button goes under the fields
+/// when they would be too narrow to read beside it.
+Widget _fieldsAndSave(List<Widget> fields, Widget save) =>
+    LayoutBuilder(builder: (context, box) {
+      if (box.maxWidth >= 420) {
+        return Row(children: [...fields, const SizedBox(width: 12), save]);
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: fields),
+          const SizedBox(height: 10),
+          save,
+        ],
+      );
+    });
+
+/// Width (logical px) under which Settings works like a phone's: a list of
+/// sections, each opening full width.
+const double settingsListWidth = 600;
+
+/// Settings: section menu on the left, the chosen section on the right. On a
+/// phone held upright, a list of sections where each one opens full width.
 class SettingsPage extends GetView<SettingsController> {
   const SettingsPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: 52,
-        title: AppTitle(subtitle: 'settings'.tr),
-        actions: const [KofiButton(), SizedBox(width: 12)],
-      ),
-      // Narrow (a phone held upright): the menu shows icons only.
-      body: LayoutBuilder(builder: (context, box) {
+    final phone = MediaQuery.sizeOf(context).width < settingsListWidth;
+    return Obx(() {
+      final open = phone && controller.sectionOpen.value;
+      final def = _sections[controller.section.value];
+      return PopScope(
+        // Back from a section goes to the list, not out of Settings.
+        canPop: !open,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) controller.sectionOpen.value = false;
+        },
+        child: Scaffold(
+          appBar: AppBar(
+            toolbarHeight: 52,
+            leading: open
+                ? BackButton(onPressed: () => controller.sectionOpen.value = false)
+                : null,
+            // A section opened on a phone: its name alone, which fits.
+            title: open
+                ? Text(def.titleKey.tr,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleLarge)
+                : AppTitle(subtitle: 'settings'.tr),
+            actions: phone
+                ? [
+                    IconButton(
+                      tooltip: 'kofi_tooltip'.tr,
+                      onPressed: Snes.openKofi,
+                      icon: const Icon(Icons.coffee_rounded),
+                    ),
+                    const SizedBox(width: 4),
+                  ]
+                : const [KofiButton(), SizedBox(width: 12)],
+          ),
+          body: phone
+              ? (open ? _sectionBody(context, def, phone: true) : _phoneList())
+              : _wide(context, def),
+        ),
+      );
+    });
+  }
+
+  /// Phone: every section as a full-width row.
+  Widget _phoneList() => FocusTraversalGroup(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
+          children: [
+            for (var i = 0; i < _sections.length; i++)
+              _NavItem(
+                def: _sections[i],
+                selected: false,
+                autofocus: i == controller.section.value,
+                selectOnFocus: false,
+                onSelect: () {
+                  controller.section.value = i;
+                  controller.sectionOpen.value = true;
+                },
+              ),
+          ],
+        ),
+      );
+
+  Widget _sectionBody(BuildContext context, _SectionDef def, {required bool phone}) =>
+      FocusTraversalGroup(
+        child: SingleChildScrollView(
+          key: ValueKey(def.titleKey),
+          padding: phone
+              ? const EdgeInsets.fromLTRB(16, 8, 16, 28)
+              : const EdgeInsets.fromLTRB(28, 12, 28, 28),
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 820),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // On a phone the section's name is in the app bar.
+                  if (!phone) ...[
+                    Text(def.titleKey.tr,
+                        style: Theme.of(context)
+                            .textTheme
+                            .headlineSmall
+                            ?.copyWith(color: Snes.lavender)),
+                    const SizedBox(height: 16),
+                  ],
+                  def.child,
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+  /// Wide screens: the menu on the left, icons only when narrow.
+  Widget _wide(BuildContext context, _SectionDef def) =>
+      LayoutBuilder(builder: (context, box) {
         final compact = box.maxWidth < 700;
+        final selected = controller.section.value;
         return Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            width: compact ? 68 : 280,
-            child: FocusTraversalGroup(
-              child: Obx(() {
-                final selected = controller.section.value;
-                return ListView(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              width: compact ? 68 : 280,
+              child: FocusTraversalGroup(
+                child: ListView(
                   padding: compact
                       ? const EdgeInsets.fromLTRB(6, 4, 6, 16)
                       : const EdgeInsets.fromLTRB(12, 4, 12, 16),
@@ -74,47 +182,14 @@ class SettingsPage extends GetView<SettingsController> {
                         onSelect: () => controller.section.value = i,
                       ),
                   ],
-                );
-              }),
+                ),
+              ),
             ),
-          ),
-          VerticalDivider(width: 1, color: Snes.edge),
-          Expanded(
-            child: FocusTraversalGroup(
-              child: Obx(() {
-                final def = _sections[controller.section.value];
-                return SingleChildScrollView(
-                  key: ValueKey(def.titleKey),
-                  padding: compact
-                      ? const EdgeInsets.fromLTRB(14, 12, 14, 28)
-                      : const EdgeInsets.fromLTRB(28, 12, 28, 28),
-                  child: Align(
-                    alignment: Alignment.topLeft,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 820),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(def.titleKey.tr,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .headlineSmall
-                                  ?.copyWith(color: Snes.lavender)),
-                          const SizedBox(height: 16),
-                          def.child,
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              }),
-            ),
-          ),
-        ],
-      );
-      }),
-    );
-  }
+            VerticalDivider(width: 1, color: Snes.edge),
+            Expanded(child: _sectionBody(context, def, phone: false)),
+          ],
+        );
+      });
 }
 
 /// Left menu row. Focusing it with the pad also shows its section.
@@ -125,7 +200,12 @@ class _NavItem extends StatelessWidget {
     required this.onSelect,
     this.autofocus = false,
     this.compact = false,
+    this.selectOnFocus = true,
   });
+
+  /// Focusing the row with the pad also shows its section (not in the
+  /// phone list, where a section opens over the list).
+  final bool selectOnFocus;
 
   final _SectionDef def;
   final bool selected;
@@ -148,7 +228,7 @@ class _NavItem extends StatelessWidget {
           borderRadius: BorderRadius.circular(Snes.radius),
           onTap: onSelect,
           onFocusChange: (f) {
-            if (f && !selected) onSelect();
+            if (f && !selected && selectOnFocus) onSelect();
           },
           child: compact
               ? Tooltip(
@@ -162,7 +242,9 @@ class _NavItem extends StatelessWidget {
               : Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Row(children: [
-              Icon(def.icon, size: 22, color: selected ? Snes.lavender : Snes.muted),
+              Icon(def.icon,
+                  size: 22,
+                  color: selected || !selectOnFocus ? Snes.lavender : Snes.muted),
               const SizedBox(width: 14),
               Expanded(
                 child: Text(
@@ -170,11 +252,13 @@ class _NavItem extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: t.titleSmall?.copyWith(
-                    color: selected ? Snes.text : Snes.muted,
+                    color: selected || !selectOnFocus ? Snes.text : Snes.muted,
                     fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                   ),
                 ),
               ),
+              if (!selectOnFocus)
+                Icon(Icons.chevron_right_rounded, color: Snes.muted),
             ]),
           ),
         ),
@@ -189,24 +273,65 @@ class _EmulatorSettings extends GetView<SettingsController> {
 
   @override
   Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
     return Obx(() {
-      final current = controller.settings.config.value.emulator;
-      return RadioGroup<Emulator>(
-        groupValue: current,
-        onChanged: (e) {
-          if (e != null) controller.setEmulator(e);
-        },
-        child: Column(
-          children: [
-            for (final e in Emulator.values)
-              RadioListTile<Emulator>(
-                contentPadding: EdgeInsets.zero,
-                value: e,
-                title: Text('emulator_${e.name}'.tr),
-                subtitle: Text('emulator_${e.name}_desc'.tr),
-              ),
-          ],
-        ),
+      final config = controller.settings.config.value;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          RadioGroup<Emulator>(
+            groupValue: config.emulator,
+            onChanged: (e) {
+              if (e != null) controller.setEmulator(e);
+            },
+            child: Column(
+              children: [
+                for (final e in Emulator.values)
+                  RadioListTile<Emulator>(
+                    contentPadding: EdgeInsets.zero,
+                    value: e,
+                    title: Text('emulator_${e.name}'.tr),
+                    subtitle: Text('emulator_${e.name}_desc'.tr),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
+            decoration: Snes.panel(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(children: [
+                  Icon(Icons.fast_forward_rounded, color: Snes.lavender),
+                  const SizedBox(width: 14),
+                  Expanded(child: Text('ff_sound'.tr, style: t.titleMedium)),
+                ]),
+                const SizedBox(height: 6),
+                Text('ff_sound_desc'.tr,
+                    style: t.bodySmall?.copyWith(color: Snes.muted)),
+                RadioGroup<FastForwardSound>(
+                  groupValue: config.fastForwardSound,
+                  onChanged: (v) {
+                    if (v != null) controller.setFastForwardSound(v);
+                  },
+                  child: Column(
+                    children: [
+                      for (final v in FastForwardSound.values)
+                        RadioListTile<FastForwardSound>(
+                          contentPadding: EdgeInsets.zero,
+                          value: v,
+                          title: Text('ff_sound_${v.name}'.tr),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       );
     });
   }
@@ -274,6 +399,41 @@ class _BottomScreenCard extends GetView<SettingsController> {
           mode == DisplayMode.service && !d.canDrawOverlays.value;
       final secondary = d.displays.where((x) => !x.isDefault).toList();
       final panelId = controller.settings.config.value.panelDisplayId;
+      final config = controller.settings.config.value;
+      // A phone with one screen: no second display to manage. The panel goes
+      // under the game when played upright.
+      if (d.displays.isNotEmpty && secondary.isEmpty) {
+        final t = Theme.of(context).textTheme;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('bottom_phone'.tr, style: t.bodyMedium?.copyWith(color: Snes.muted)),
+            const SizedBox(height: 8),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: config.autoShowBottom,
+              onChanged: config.phoneLayout == PhoneLayout.portrait
+                  ? controller.setAutoShowBottom
+                  : null,
+              title: Text('bottom_phone_panel'.tr),
+              subtitle: Text(config.phoneLayout == PhoneLayout.portrait
+                  ? 'bottom_phone_panel_desc'.tr
+                  : 'bottom_phone_panel_sideways'.tr),
+            ),
+            const SizedBox(height: 12),
+            Text('poll_rate'.trParams({'hz': '${config.pollHz}'}),
+                style: t.labelLarge),
+            Slider(
+              min: AppConfig.minPollHz.toDouble(),
+              max: AppConfig.maxPollHz.toDouble(),
+              divisions: AppConfig.maxPollHz - AppConfig.minPollHz,
+              value: config.pollHz.toDouble(),
+              label: '${config.pollHz}',
+              onChanged: controller.setPollHz,
+            ),
+          ],
+        );
+      }
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -398,7 +558,7 @@ class _RetroArchConnection extends GetView<SettingsController> {
           const SizedBox(height: 4),
           Text('connection_desc'.tr, style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 12),
-          Row(children: [
+          _fieldsAndSave([
             Expanded(
               flex: 3,
               child: TextField(
@@ -408,16 +568,15 @@ class _RetroArchConnection extends GetView<SettingsController> {
             ),
             const SizedBox(width: 12),
             Expanded(
+              flex: 2,
               child: TextField(
                 controller: controller.portCtrl,
                 keyboardType: TextInputType.number,
                 decoration: InputDecoration(labelText: 'port'.tr),
               ),
             ),
-            const SizedBox(width: 12),
-            FilledButton.tonal(
-                onPressed: controller.saveConnection, child: Text('save'.tr)),
-          ]),
+          ], FilledButton.tonal(
+              onPressed: controller.saveConnection, child: Text('save'.tr))),
           if (err != null)
             Padding(
               padding: const EdgeInsets.only(top: 8),
@@ -553,7 +712,7 @@ class _DevSettings extends GetView<SettingsController> {
                       Text('dev_hex_range_desc'.tr,
                           style: t.bodySmall?.copyWith(color: Snes.muted)),
                       const SizedBox(height: 14),
-                      Row(children: [
+                      _fieldsAndSave([
                         Expanded(
                           child: TextField(
                             controller: controller.hexStartCtrl,
@@ -577,13 +736,11 @@ class _DevSettings extends GetView<SettingsController> {
                             ),
                           ),
                         ),
-                        const SizedBox(width: 12),
-                        FilledButton.tonalIcon(
-                          onPressed: controller.saveHexRange,
-                          icon: const Icon(Icons.save_rounded, size: 18),
-                          label: Text('save'.tr),
-                        ),
-                      ]),
+                      ], FilledButton.tonalIcon(
+                        onPressed: controller.saveHexRange,
+                        icon: const Icon(Icons.save_rounded, size: 18),
+                        label: Text('save'.tr),
+                      )),
                     ],
                   ),
                 ),
@@ -790,20 +947,19 @@ class _RetroArchSettings extends GetView<SettingsController> {
               ],
             ),
           ]),
-          Row(children: [
+          _fieldsAndSave([
             Expanded(
               child: TextField(
                 controller: controller.corePathCtrl,
                 decoration: InputDecoration(
                   labelText: 'core_path'.tr,
                   helperText: 'core_path_help'.tr,
+                  helperMaxLines: 2,
                 ),
               ),
             ),
-            const SizedBox(width: 12),
-            FilledButton.tonal(
-                onPressed: controller.saveCorePath, child: Text('save'.tr)),
-          ]),
+          ], FilledButton.tonal(
+              onPressed: controller.saveCorePath, child: Text('save'.tr))),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             value: c.autoShowBottom,
