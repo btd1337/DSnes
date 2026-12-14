@@ -10,6 +10,7 @@ import '../ui/app_theme.dart';
 import '../ui/update_dialog.dart';
 import 'games_sections.dart';
 import 'ra_login.dart';
+import 'backup_section.dart';
 import 'settings_controller.dart';
 
 /// One entry of the left menu.
@@ -30,7 +31,6 @@ const _sections = <_SectionDef>[
   _SectionDef('bottom_screen', Icons.splitscreen_rounded, _BottomScreenCard()),
   _SectionDef('retroachievements', Icons.emoji_events_rounded, _RetroAchievementsSettings()),
   _SectionDef('retroarch', Icons.videogame_asset_rounded, _RetroArchSettings()),
-  _SectionDef('connection', Icons.wifi_tethering_rounded, _ConnectionStatus()),
   _SectionDef('graphics', Icons.auto_awesome_rounded, _GraphicsGuide()),
   _SectionDef('dev_viewer', Icons.code_rounded, _DevSettings()),
   _SectionDef('about', Icons.info_rounded, _About()),
@@ -310,6 +310,16 @@ class _BottomScreenCard extends GetView<SettingsController> {
               child: Text('grant_permission'.tr),
             ),
           ],
+          Text('poll_rate'.trParams({'hz': '${controller.settings.config.value.pollHz}'}),
+              style: Theme.of(context).textTheme.labelLarge),
+          Slider(
+            min: AppConfig.minPollHz.toDouble(),
+            max: AppConfig.maxPollHz.toDouble(),
+            divisions: AppConfig.maxPollHz - AppConfig.minPollHz,
+            value: controller.settings.config.value.pollHz.toDouble(),
+            label: '${controller.settings.config.value.pollHz}',
+            onChanged: controller.setPollHz,
+          ),
           if (d.lastError.value != null)
             Text('bottom_error'.trParams({'error': d.lastError.value!.tr}),
                 style: const TextStyle(color: Colors.redAccent)),
@@ -335,13 +345,33 @@ class _SettingsForm extends GetView<SettingsController> {
   Widget build(BuildContext context) {
     return Obx(() {
       final c = controller.settings.config.value;
-      final err = controller.formError.value;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _Appearance(config: c),
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
+          const BackupSection(),
+        ],
+      );
+    });
+  }
+}
+
+/// RetroArch's network commands address (RetroArch mode only) and what it
+/// reports, in the RetroArch section.
+class _RetroArchConnection extends GetView<SettingsController> {
+  const _RetroArchConnection();
+
+  @override
+  Widget build(BuildContext context) {
+    return Obx(() {
+      final err = controller.formError.value;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           Text('connection'.tr, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 4),
+          Text('connection_desc'.tr, style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 12),
           Row(children: [
             Expanded(
@@ -368,16 +398,8 @@ class _SettingsForm extends GetView<SettingsController> {
               padding: const EdgeInsets.only(top: 8),
               child: Text(err.tr, style: const TextStyle(color: Colors.redAccent)),
             ),
-          const SizedBox(height: 16),
-          Text('poll_rate'.trParams({'hz': '${c.pollHz}'})),
-          Slider(
-            min: AppConfig.minPollHz.toDouble(),
-            max: AppConfig.maxPollHz.toDouble(),
-            divisions: AppConfig.maxPollHz - AppConfig.minPollHz,
-            value: c.pollHz.toDouble(),
-            label: '${c.pollHz}',
-            onChanged: controller.setPollHz,
-          ),
+          const SizedBox(height: 12),
+          const _ConnectionStatus(),
         ],
       );
     });
@@ -745,6 +767,8 @@ class _RetroArchSettings extends GetView<SettingsController> {
             onChanged: controller.setAutoShowBottom,
             title: Text('auto_show_bottom'.tr),
           ),
+          const SizedBox(height: 20),
+          const _RetroArchConnection(),
         ],
       );
     });

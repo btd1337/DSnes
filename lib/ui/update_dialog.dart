@@ -16,13 +16,13 @@ Future<void> checkForUpdates() async {
     case UpdateCheck.newer:
       await showUpdateDialog(updates.available.value!);
     case UpdateCheck.upToDate:
-      _snack(
+      appSnack(
         'update_check'.tr,
         'update_up_to_date'.trParams({'version': updates.current.value ?? ''}),
         Icons.check_circle_rounded,
       );
     case UpdateCheck.failed:
-      _snack(
+      appSnack(
         'update_check'.tr,
         'update_check_failed'.tr,
         Icons.wifi_off_rounded,
@@ -31,7 +31,7 @@ Future<void> checkForUpdates() async {
 }
 
 /// A message in the app's purple, like its chips and selected items.
-void _snack(String title, String message, IconData icon) => Get.snackbar(
+void appSnack(String title, String message, IconData icon) => Get.snackbar(
   title,
   message,
   icon: Icon(icon, color: Snes.lavender, size: 28),
@@ -54,14 +54,14 @@ class _UpdateDialog extends StatelessWidget {
       case UpdateInstall.started:
         Get.back();
       case UpdateInstall.needsPermission:
-        _snack(
+        appSnack(
           'update_title'.tr,
           'update_permission'.tr,
           Icons.security_rounded,
         );
       case UpdateInstall.failed:
         Get.back();
-        _snack('update_title'.tr, 'update_failed'.tr, Icons.error_rounded);
+        appSnack('update_title'.tr, 'update_failed'.tr, Icons.error_rounded);
         _openPage();
     }
   }

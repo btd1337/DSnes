@@ -20,6 +20,7 @@ class MainActivity : FlutterActivity() {
     }
 
     private lateinit var library: LibraryBridge
+    private lateinit var backup: DsnesBackup
 
     /** Full screen: the library needs every pixel of the landscape top screen.
      *  Called on every focus gain, because returning from RetroArch or the
@@ -54,6 +55,9 @@ class MainActivity : FlutterActivity() {
         gamepads = GamepadBridge(applicationContext, inputChannel).also {
             inputChannel.setMethodCallHandler(it::handle)
         }
+        backup = DsnesBackup(this)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.sebappz.dsnes/backup")
+            .setMethodCallHandler(backup::handle)
         val secrets = SecretStore(applicationContext)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.sebappz.dsnes/secrets")
             .setMethodCallHandler(secrets::handle)
@@ -162,6 +166,7 @@ class MainActivity : FlutterActivity() {
             library.onPickResult(resultCode, data)
             return
         }
+        if (::backup.isInitialized && backup.onActivityResult(requestCode, resultCode, data)) return
         super.onActivityResult(requestCode, resultCode, data)
     }
 
