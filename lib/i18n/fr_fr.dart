@@ -318,7 +318,7 @@ const Map<String, String> frFR = {
   'retry': 'Réessayer',
   'ra_explain':
       'C\'est RetroArch qui débloque les succès pendant que vous jouez : connectez-vous aussi dans RetroArch (étapes ci-dessous). DSnes utilise votre nom d\'utilisateur et votre clé Web API pour afficher votre progression sur l\'écran du bas. Votre mot de passe n\'est jamais enregistré ici.',
-  'ra_username': 'Nom d\'utilisateur RetroAchievements',
+  'ra_username': 'Nom d\'utilisateur',
   'ra_intro': "Connecte ton compte pour voir ta progression de succès sur l'écran du bas. DSnes lit seulement ta progression et ne demande jamais ton mot de passe.",
   'ra_step_key': "Connecte-toi sur retroachievements.org et ouvre Settings → Keys pour copier ta Web API key.",
   'ra_open_site': "Ouvrir retroachievements.org",

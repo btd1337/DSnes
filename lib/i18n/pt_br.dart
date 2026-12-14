@@ -317,7 +317,7 @@ const Map<String, String> ptBR = {
   'retry': 'Tentar de novo',
   'ra_explain':
       'Quem libera as conquistas é o RetroArch enquanto você joga, então faça login nele também (passos abaixo). O DSnes usa seu usuário e sua Web API key para mostrar seu progresso na tela de baixo. Sua senha nunca é salva aqui.',
-  'ra_username': 'Usuário do RetroAchievements',
+  'ra_username': 'Usuário',
   'ra_intro': "Conecte sua conta para ver seu progresso de conquistas na tela de baixo. O DSnes só lê seu progresso e nunca pede sua senha.",
   'ra_step_key': "Entre em retroachievements.org e abra Settings → Keys para copiar sua Web API key.",
   'ra_open_site': "Abrir retroachievements.org",

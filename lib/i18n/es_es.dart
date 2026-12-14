@@ -316,7 +316,7 @@ const Map<String, String> esES = {
   'retry': 'Reintentar',
   'ra_explain':
       'Los logros los gana RetroArch mientras juegas, así que inicia sesión también allí (pasos abajo). DSnes usa tu usuario y tu Web API key para mostrar tu progreso en la pantalla de abajo. Tu contraseña nunca se guarda aquí.',
-  'ra_username': 'Usuario de RetroAchievements',
+  'ra_username': 'Usuario',
   'ra_intro': "Conecta tu cuenta para ver tu progreso de logros en la pantalla de abajo. DSnes solo lee tu progreso y nunca te pide la contraseña.",
   'ra_step_key': "Inicia sesión en retroachievements.org y abre Ajustes → Keys para copiar tu Web API key.",
   'ra_open_site': "Abrir retroachievements.org",

@@ -151,47 +151,58 @@ class RaLoginForm extends GetView<SettingsController> {
           _Step(
             n: 2,
             title: 'ra_step_fill'.tr,
-            child: Column(children: [
-              TextField(
-                controller: controller.raUserCtrl,
-                autocorrect: false,
-                textInputAction: TextInputAction.next,
-                decoration: InputDecoration(
-                  labelText: 'ra_username'.tr,
-                  prefixIcon: const Icon(Icons.person_rounded),
-                  border: const OutlineInputBorder(),
+            // On a narrow screen the fields drop their leading icons and use
+            // the full width, or their labels get cut off.
+            child: LayoutBuilder(builder: (context, box) {
+              final narrow = box.maxWidth < narrowSettingsWidth;
+              const compact = VisualDensity.compact;
+              return Column(children: [
+                TextField(
+                  controller: controller.raUserCtrl,
+                  autocorrect: false,
+                  textInputAction: TextInputAction.next,
+                  decoration: InputDecoration(
+                    labelText: 'ra_username'.tr,
+                    prefixIcon:
+                        narrow ? null : const Icon(Icons.person_rounded),
+                    border: const OutlineInputBorder(),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              Obx(() => TextField(
-                    controller: controller.raKeyCtrl,
-                    autocorrect: false,
-                    enableSuggestions: false,
-                    obscureText: !controller.raKeyVisible.value,
-                    onSubmitted: (_) => controller.saveRetroAchievements(),
-                    decoration: InputDecoration(
-                      labelText: 'ra_api_key'.tr,
-                      helperText: 'ra_api_key_help'.tr,
-                      helperMaxLines: 3,
-                      prefixIcon: const Icon(Icons.key_rounded),
-                      border: const OutlineInputBorder(),
-                      suffixIcon: Row(mainAxisSize: MainAxisSize.min, children: [
-                        IconButton(
-                          tooltip: 'ra_paste'.tr,
-                          onPressed: _paste,
-                          icon: const Icon(Icons.content_paste_rounded),
-                        ),
-                        IconButton(
-                          tooltip: 'ra_show_key'.tr,
-                          onPressed: () => controller.raKeyVisible.toggle(),
-                          icon: Icon(controller.raKeyVisible.value
-                              ? Icons.visibility_off
-                              : Icons.visibility),
-                        ),
-                      ]),
-                    ),
-                  )),
-            ]),
+                const SizedBox(height: 12),
+                Obx(() => TextField(
+                      controller: controller.raKeyCtrl,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      obscureText: !controller.raKeyVisible.value,
+                      onSubmitted: (_) => controller.saveRetroAchievements(),
+                      decoration: InputDecoration(
+                        labelText: 'ra_api_key'.tr,
+                        helperText: 'ra_api_key_help'.tr,
+                        helperMaxLines: 3,
+                        prefixIcon:
+                            narrow ? null : const Icon(Icons.key_rounded),
+                        border: const OutlineInputBorder(),
+                        suffixIcon:
+                            Row(mainAxisSize: MainAxisSize.min, children: [
+                          IconButton(
+                            tooltip: 'ra_paste'.tr,
+                            visualDensity: narrow ? compact : null,
+                            onPressed: _paste,
+                            icon: const Icon(Icons.content_paste_rounded),
+                          ),
+                          IconButton(
+                            tooltip: 'ra_show_key'.tr,
+                            visualDensity: narrow ? compact : null,
+                            onPressed: () => controller.raKeyVisible.toggle(),
+                            icon: Icon(controller.raKeyVisible.value
+                                ? Icons.visibility_off
+                                : Icons.visibility),
+                          ),
+                        ]),
+                      ),
+                    )),
+              ]);
+            }),
           ),
           Obx(() {
             final e = controller.raError.value;
@@ -228,26 +239,45 @@ class _Step extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 18),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Container(
-            width: 30,
-            height: 30,
-            alignment: Alignment.center,
-            decoration: const BoxDecoration(color: Snes.purple, shape: BoxShape.circle),
-            child: Text('$n', style: const TextStyle(fontWeight: FontWeight.w700)),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+        final dot = Container(
+          width: 30,
+          height: 30,
+          alignment: Alignment.center,
+          decoration: const BoxDecoration(color: Snes.purple, shape: BoxShape.circle),
+          child: Text('$n', style: const TextStyle(fontWeight: FontWeight.w700)),
+        );
+        final head = Padding(
+          padding: const EdgeInsets.only(top: 4, bottom: 10),
+          child: Text(title, style: Theme.of(context).textTheme.bodyMedium),
+        );
+        // Narrow screen: the step's content takes the full width under the
+        // number and title instead of keeping the number's indent.
+        if (box.maxWidth < narrowSettingsWidth) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 18),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 4, bottom: 10),
-                child: Text(title, style: Theme.of(context).textTheme.bodyMedium),
-              ),
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                dot,
+                const SizedBox(width: 14),
+                Expanded(child: head),
+              ]),
               child,
             ]),
-          ),
-        ]),
-      );
+          );
+        }
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 18),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            dot,
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                head,
+                child,
+              ]),
+            ),
+          ]),
+        );
+      });
 }
