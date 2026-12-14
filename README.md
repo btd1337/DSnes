@@ -38,6 +38,7 @@ Built for the **AYN Thor**, which has a 1920×1080 AMOLED on top and a 1080×124
 - **RetroAchievements tab** on the bottom screen, showing your progress in the running game.
 - **Controller setup:** test every button and remap it for DSnes and its built-in emulator.
 - **Dark and light themes** in English, Español, Français and Português.
+- **Backups** (Settings → General): export your game saves, save states and settings to a `.dsnes` file, optionally protected with a password, and import it after reinstalling. An automatic backup can copy them to a folder you choose every time you leave a game or save a state.
 - **Update notice** when a new release is published here.
 - **Developer tools** for finding RAM addresses: a hex viewer, a RAM search and pinned values.
 

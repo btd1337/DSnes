@@ -288,6 +288,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         EmuNative.cropLines = 0
         nativeStop()  // unloads the game, which writes the battery save
         nativeSetSurface(null)
+        DsnesBackup.autoBackup(this)
         // Leaving the game closes the panel, also an overlay one (service
         // mode); a recreated activity keeps it.
         if (isFinishing) BottomScreenController.hideAll(this)
@@ -367,6 +368,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
                             else -> text("emu_state_load_failed", "Could not load the state")
                         }
                         Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+                        if (save && ok) DsnesBackup.autoBackup(this)
                         menu.refresh()
                         if (ok) closeMenu()
                     }
