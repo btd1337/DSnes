@@ -57,6 +57,10 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
          *  screens. */
         const val EXTRA_PHONE_LAYOUT = "phoneLayout"
 
+        /** Volume in percent while fast-forwarding (Settings → Emulator):
+         *  100 normal, 30 low, 0 silent. */
+        const val EXTRA_FF_VOLUME = "fastForwardVolume"
+
         /** Portrait: show the game's panel under the game. */
         const val EXTRA_INLINE_PANEL = "inlinePanel"
 
@@ -100,6 +104,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         @JvmStatic private external fun nativeSetSurface(surface: android.view.Surface?)
         @JvmStatic private external fun nativeSetButtons(mask: Int)
         @JvmStatic private external fun nativeSetFastForward(on: Boolean)
+        @JvmStatic private external fun nativeSetFastForwardVolume(percent: Int)
         /** Blocks until the emulation thread has written / read [path]. */
         @JvmStatic private external fun nativeSaveState(path: String): Boolean
         @JvmStatic private external fun nativeLoadState(path: String): Boolean
@@ -202,6 +207,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
             setPadding(24, 16, 24, 16)
             visibility = if (intent.getBooleanExtra(EXTRA_SHOW_STATS, false)) View.VISIBLE else View.GONE
         }
+        nativeSetFastForwardVolume(intent.getIntExtra(EXTRA_FF_VOLUME, 100))
         portrait = intent.getStringExtra(EXTRA_PHONE_LAYOUT) == "portrait"
         inlinePanel = portrait && intent.getBooleanExtra(EXTRA_INLINE_PANEL, false)
         when (intent.getStringExtra(EXTRA_PHONE_LAYOUT)) {

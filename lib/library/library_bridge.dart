@@ -93,6 +93,7 @@ class LibraryBridge {
     Map<int, int> keys = const {},
     String? phoneLayout,
     bool inlinePanel = false,
+    int fastForwardVolume = 100,
   }) =>
       _channel.invokeMethod<String>('playInternal', {
         'uri': g.uri,
@@ -105,5 +106,6 @@ class LibraryBridge {
         'keys': {for (final e in keys.entries) '${e.key}': e.value},
         'phoneLayout': phoneLayout,
         'inlinePanel': inlinePanel,
+        'fastForwardVolume': fastForwardVolume,
       });
 }

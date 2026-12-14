@@ -189,24 +189,65 @@ class _EmulatorSettings extends GetView<SettingsController> {
 
   @override
   Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
     return Obx(() {
-      final current = controller.settings.config.value.emulator;
-      return RadioGroup<Emulator>(
-        groupValue: current,
-        onChanged: (e) {
-          if (e != null) controller.setEmulator(e);
-        },
-        child: Column(
-          children: [
-            for (final e in Emulator.values)
-              RadioListTile<Emulator>(
-                contentPadding: EdgeInsets.zero,
-                value: e,
-                title: Text('emulator_${e.name}'.tr),
-                subtitle: Text('emulator_${e.name}_desc'.tr),
-              ),
-          ],
-        ),
+      final config = controller.settings.config.value;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          RadioGroup<Emulator>(
+            groupValue: config.emulator,
+            onChanged: (e) {
+              if (e != null) controller.setEmulator(e);
+            },
+            child: Column(
+              children: [
+                for (final e in Emulator.values)
+                  RadioListTile<Emulator>(
+                    contentPadding: EdgeInsets.zero,
+                    value: e,
+                    title: Text('emulator_${e.name}'.tr),
+                    subtitle: Text('emulator_${e.name}_desc'.tr),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
+            decoration: Snes.panel(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(children: [
+                  Icon(Icons.fast_forward_rounded, color: Snes.lavender),
+                  const SizedBox(width: 14),
+                  Expanded(child: Text('ff_sound'.tr, style: t.titleMedium)),
+                ]),
+                const SizedBox(height: 6),
+                Text('ff_sound_desc'.tr,
+                    style: t.bodySmall?.copyWith(color: Snes.muted)),
+                RadioGroup<FastForwardSound>(
+                  groupValue: config.fastForwardSound,
+                  onChanged: (v) {
+                    if (v != null) controller.setFastForwardSound(v);
+                  },
+                  child: Column(
+                    children: [
+                      for (final v in FastForwardSound.values)
+                        RadioListTile<FastForwardSound>(
+                          contentPadding: EdgeInsets.zero,
+                          value: v,
+                          title: Text('ff_sound_${v.name}'.tr),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       );
     });
   }

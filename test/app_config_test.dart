@@ -21,4 +21,21 @@ void main() {
           3);
     });
   });
+
+  group('fast-forward sound', () {
+    test('low by default, round-trips, unknown falls back', () {
+      expect(const AppConfig().fastForwardSound, FastForwardSound.low);
+      final c = const AppConfig().copyWith(fastForwardSound: FastForwardSound.mute);
+      expect(AppConfig.decode(c.encodeForStorage()).fastForwardSound,
+          FastForwardSound.mute);
+      expect(AppConfig.fromJson({'fastForwardSound': 'bogus'}).fastForwardSound,
+          FastForwardSound.low);
+    });
+
+    test('volume the emulator gets', () {
+      expect(FastForwardSound.normal.volume, 100);
+      expect(FastForwardSound.low.volume, 30);
+      expect(FastForwardSound.mute.volume, 0);
+    });
+  });
 }
