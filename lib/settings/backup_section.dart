@@ -176,34 +176,29 @@ class BackupSection extends StatelessWidget {
               style: t.bodySmall?.copyWith(color: Snes.muted),
             ),
             const Divider(height: 28),
-            Row(
-              children: [
-                Icon(Icons.autorenew_rounded, color: Snes.lavender),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('backup_auto'.tr, style: t.titleSmall),
-                      Text(
-                        auto.label == null
-                            ? 'backup_auto_desc'.tr
-                            : 'backup_auto_folder'.trParams({
-                                'folder': auto.label!,
-                              }),
-                        style: t.bodySmall?.copyWith(color: Snes.muted),
-                      ),
-                      if (auto.last != null)
-                        Text(
-                          'backup_auto_last'.trParams({
-                            'date': BackupController.date(auto.last!),
+            LayoutBuilder(builder: (context, box) {
+              final info = Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('backup_auto'.tr, style: t.titleSmall),
+                  Text(
+                    auto.label == null
+                        ? 'backup_auto_desc'.tr
+                        : 'backup_auto_folder'.trParams({
+                            'folder': auto.label!,
                           }),
-                          style: t.bodySmall?.copyWith(color: Snes.muted),
-                        ),
-                    ],
+                    style: t.bodySmall?.copyWith(color: Snes.muted),
                   ),
-                ),
-                const SizedBox(width: 12),
+                  if (auto.last != null)
+                    Text(
+                      'backup_auto_last'.trParams({
+                        'date': BackupController.date(auto.last!),
+                      }),
+                      style: t.bodySmall?.copyWith(color: Snes.muted),
+                    ),
+                ],
+              );
+              final buttons = [
                 if (auto.uri != null)
                   TextButton(
                     onPressed: busy ? null : c.disableAuto,
@@ -217,8 +212,42 @@ class BackupSection extends StatelessWidget {
                         : 'backup_auto_change'.tr,
                   ),
                 ),
-              ],
-            ),
+              ];
+              final icon = Icon(Icons.autorenew_rounded, color: Snes.lavender);
+              // Narrow screen: buttons under the text, which keeps its width.
+              if (box.maxWidth < narrowSettingsWidth) {
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    icon,
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          info,
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: buttons,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+              }
+              return Row(
+                children: [
+                  icon,
+                  const SizedBox(width: 14),
+                  Expanded(child: info),
+                  const SizedBox(width: 12),
+                  ...buttons,
+                ],
+              );
+            }),
           ],
         );
       }),

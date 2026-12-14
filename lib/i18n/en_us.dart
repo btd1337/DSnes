@@ -315,7 +315,7 @@ const Map<String, String> enUS = {
   'retry': 'Retry',
   'ra_explain':
       'RetroArch earns the achievements while you play: log in there too (steps below). DSnes uses your username and web API key to show your progress on the bottom screen. Your password is never stored here.',
-  'ra_username': 'RetroAchievements username',
+  'ra_username': 'Username',
   'ra_intro': "Connect your account to see your achievement progress on the bottom screen. DSnes only reads your progress and never asks for your password.",
   'ra_step_key': "Sign in at retroachievements.org and open Settings → Keys to copy your Web API key.",
   'ra_open_site': "Open retroachievements.org",

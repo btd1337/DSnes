@@ -9,6 +9,10 @@ import 'package:url_launcher/url_launcher.dart';
 ///
 /// Dark backgrounds (the default) suit the AMOLED panels of the target
 /// handhelds; [light] switches the neutral colours to a light variant.
+/// Width (logical px) under which a settings card is too narrow to keep a
+/// control beside its label: a phone held upright.
+const double narrowSettingsWidth = 360;
+
 abstract final class Snes {
   /// Set from `AppConfig.lightTheme` before building; after a change the app
   /// is rebuilt (`Get.forceAppUpdate`), since widgets read these directly.

@@ -439,14 +439,32 @@ class _Appearance extends GetView<SettingsController> {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    Widget row(IconData icon, String label, Widget control) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Row(children: [
-            Icon(icon, color: Snes.lavender),
-            const SizedBox(width: 14),
-            Expanded(child: Text(label, style: t.titleSmall)),
-            control,
-          ]),
+    // On a narrow screen (a phone held upright) the control goes under its
+    // label, or it squeezes the label into one letter per line.
+    Widget row(IconData icon, String label, Widget control) => LayoutBuilder(
+          builder: (context, box) {
+            final head = Row(children: [
+              Icon(icon, color: Snes.lavender),
+              const SizedBox(width: 14),
+              Expanded(child: Text(label, style: t.titleSmall)),
+              if (box.maxWidth >= narrowSettingsWidth) control,
+            ]);
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: box.maxWidth >= narrowSettingsWidth
+                  ? head
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        head,
+                        Padding(
+                          padding: const EdgeInsets.only(left: 38, top: 8),
+                          child: control,
+                        ),
+                      ],
+                    ),
+            );
+          },
         );
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
