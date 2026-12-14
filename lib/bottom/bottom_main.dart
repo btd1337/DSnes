@@ -26,6 +26,8 @@ import 'top_crop_controller.dart';
 Future<void> runBottomScreen(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   final config = AppConfig.decode(args.isEmpty ? null : args.first);
+  // One screen, upright: the panel sits inside the emulator, under the game.
+  final inline = args.length > 1 && args[1] == 'inline';
   Snes.light = config.lightTheme;
   final registry = await ProfileRegistry.load();
   final engine = Get.put(ProfileEngine(registry, config), permanent: true);
@@ -68,6 +70,41 @@ Future<void> runBottomScreen(List<String> args) async {
     theme: Snes.light
         ? Snes.theme()
         : Snes.theme().copyWith(scaffoldBackgroundColor: Colors.black),
+    builder: inline ? (_, child) => InlinePanelScale(child: child!) : null,
     home: const BottomPage(),
   ));
+}
+
+/// Panels are laid out for a dual-screen handheld's lower screen, about
+/// [referenceWidth] logical pixels wide. Inside a phone's emulator the area
+/// is smaller: lay the panel out at that width, with the area's shape, and
+/// scale it down to fit.
+class InlinePanelScale extends StatelessWidget {
+  const InlinePanelScale({super.key, required this.child});
+
+  final Widget child;
+
+  static const referenceWidth = 720.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    final size = mq.size;
+    if (size.width <= 0 || size.height <= 0 || size.width >= referenceWidth) {
+      return child;
+    }
+    final scale = size.width / referenceWidth;
+    final logical = Size(referenceWidth, size.height / scale);
+    return FittedBox(
+      fit: BoxFit.contain,
+      alignment: Alignment.topCenter,
+      child: SizedBox.fromSize(
+        size: logical,
+        child: MediaQuery(
+          data: mq.copyWith(size: logical, padding: EdgeInsets.zero),
+          child: child,
+        ),
+      ),
+    );
+  }
 }

@@ -6,6 +6,7 @@ import android.graphics.PixelFormat
 import android.os.Build
 import android.os.Bundle
 import android.view.Display
+import android.view.ViewGroup
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterView
 import io.flutter.embedding.engine.FlutterEngine
@@ -123,6 +124,41 @@ class BottomOverlayWindow(
         view = null
         v.detachFromFlutterEngine()
         wm.removeView(v)
+        onDismiss?.invoke()
+    }
+
+    override fun setOnDismissListener(listener: () -> Unit) {
+        onDismiss = listener
+    }
+}
+
+/**
+ * One screen, upright: the panel inside the emulator's own layout, under
+ * the game. [parent] is the emulator's panel area.
+ */
+class BottomInlineView(
+    private val parent: ViewGroup,
+    private val engine: FlutterEngine,
+) : BottomWindow {
+
+    private var view: FlutterView? = null
+    private var onDismiss: (() -> Unit)? = null
+
+    override fun visible(): Boolean = view != null
+
+    override fun show() {
+        if (view != null) return
+        val v = FlutterView(parent.context)
+        parent.addView(v, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        attach(v, engine)
+        view = v
+    }
+
+    override fun dismiss() {
+        val v = view ?: return
+        view = null
+        v.detachFromFlutterEngine()
+        parent.removeView(v)
         onDismiss?.invoke()
     }
 

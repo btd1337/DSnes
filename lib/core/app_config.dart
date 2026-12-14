@@ -25,6 +25,7 @@ class AppConfig {
     this.downloadCovers = true,
     this.autoShowBottom = true,
     this.panelDisplayId = autoPanelDisplay,
+    this.phoneLayout = PhoneLayout.portrait,
     this.raUser,
     this.raApiKey,
   });
@@ -85,6 +86,9 @@ class AppConfig {
   /// the lower one).
   final int panelDisplayId;
 
+  /// Phones with one screen: how the built-in emulator shows a game.
+  final PhoneLayout phoneLayout;
+
   /// [panelDisplayId] value that lets DSnes pick the panel's display.
   static const autoPanelDisplay = -1;
 
@@ -132,6 +136,7 @@ class AppConfig {
     bool? downloadCovers,
     bool? autoShowBottom,
     int? panelDisplayId,
+    PhoneLayout? phoneLayout,
   }) =>
       AppConfig(
         host: host ?? this.host,
@@ -154,6 +159,7 @@ class AppConfig {
         downloadCovers: downloadCovers ?? this.downloadCovers,
         autoShowBottom: autoShowBottom ?? this.autoShowBottom,
         panelDisplayId: panelDisplayId ?? this.panelDisplayId,
+        phoneLayout: phoneLayout ?? this.phoneLayout,
         raUser: raUser,
         raApiKey: raApiKey,
       );
@@ -204,6 +210,7 @@ class AppConfig {
         'downloadCovers': downloadCovers,
         'autoShowBottom': autoShowBottom,
         'panelDisplayId': panelDisplayId,
+        'phoneLayout': phoneLayout.name,
         'raUser': raUser,
         'raApiKey': raApiKey,
       };
@@ -240,6 +247,9 @@ class AppConfig {
       // display.
       panelDisplayId: (j['panelDisplayId'] as num?)?.toInt() ??
           (j['swapScreens'] == true ? mainDisplay : d.panelDisplayId),
+      phoneLayout: PhoneLayout.values.firstWhere(
+          (m) => m.name == j['phoneLayout'],
+          orElse: () => d.phoneLayout),
       raUser: j['raUser'] as String?,
       raApiKey: j['raApiKey'] as String?,
     );
@@ -280,4 +290,15 @@ enum Emulator {
 
   /// RetroArch, launched with the chosen core.
   retroarch,
+}
+
+/// Phones with one screen: how the built-in emulator lays out a game.
+enum PhoneLayout {
+  /// Upright: the game on top, the game's panel and the on-screen
+  /// controller below it, like a dual-screen handheld on one screen.
+  portrait,
+
+  /// Sideways: the game fills the screen, the on-screen controller on its
+  /// sides, no panel.
+  landscape,
 }

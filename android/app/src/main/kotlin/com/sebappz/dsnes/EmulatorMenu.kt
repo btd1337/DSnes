@@ -112,6 +112,8 @@ class EmulatorMenu(
         }
         slotBox.addView(slotLabel)
         slotBox.addView(slotInfo)
+        // Touch: a tap moves to the next slot.
+        slotBox.setOnClickListener { changeSlot(1) }
         card.addView(slotBox, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             topMargin = dp(16f).toInt()
             bottomMargin = dp(8f).toInt()

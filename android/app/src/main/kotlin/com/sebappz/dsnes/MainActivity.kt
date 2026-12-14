@@ -22,6 +22,17 @@ class MainActivity : FlutterActivity() {
     private lateinit var library: LibraryBridge
     private lateinit var backup: DsnesBackup
 
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        // Two screens: the landscape top screen. One screen (a phone):
+        // upright, like any phone app; games choose their own orientation.
+        requestedOrientation = if (BottomScreenController.findSecondaryDisplay(this) == null) {
+            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+        } else {
+            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        }
+        super.onCreate(savedInstanceState)
+    }
+
     /** Full screen: the library needs every pixel of the landscape top screen.
      *  Called on every focus gain, because returning from RetroArch or the
      *  emulator brings the bars back. */

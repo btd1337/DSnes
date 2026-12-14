@@ -246,11 +246,19 @@ class LibraryController extends GetxController {
   Future<String?> playInternal(GameEntry g) async {
     if (launching.value != null) return null;
     launching.value = g.uri;
+    // One screen (a phone): the layout chosen for it, and in portrait the
+    // game's panel under the game.
+    final single = display.displays.isNotEmpty && !display.hasSecondaryDisplay;
+    final layout = single ? config.phoneLayout : null;
     try {
       return await bridge.playInternal(
         g,
         errorText: 'emu_load_failed'.tr,
         showBottom: config.autoShowBottom && display.hasSecondaryDisplay,
+        phoneLayout: layout?.name,
+        inlinePanel: layout == PhoneLayout.portrait &&
+            config.autoShowBottom &&
+            g.isCompatible,
         config: config.encode(),
         texts: {for (final k in emuMenuKeys) k: k.tr},
         showStats: config.showEmuStats,

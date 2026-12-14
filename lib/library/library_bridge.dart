@@ -91,6 +91,8 @@ class LibraryBridge {
     required Map<String, String> texts,
     bool showStats = false,
     Map<int, int> keys = const {},
+    String? phoneLayout,
+    bool inlinePanel = false,
   }) =>
       _channel.invokeMethod<String>('playInternal', {
         'uri': g.uri,
@@ -101,5 +103,7 @@ class LibraryBridge {
         'texts': texts,
         'showStats': showStats,
         'keys': {for (final e in keys.entries) '${e.key}': e.value},
+        'phoneLayout': phoneLayout,
+        'inlinePanel': inlinePanel,
       });
 }
