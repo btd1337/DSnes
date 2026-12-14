@@ -35,6 +35,9 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
   /// Index of the section shown on the right (left menu selection).
   final section = 0.obs;
 
+  /// Phone held upright: the chosen section is open over the section list.
+  final sectionOpen = false.obs;
+
   /// Game name typed in "Request a game".
   final requestCtrl = TextEditingController();
   final raProfile = Rxn<RaProfile>();
