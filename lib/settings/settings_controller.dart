@@ -90,6 +90,9 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
   void setAutoShowBottom(bool v) =>
       settings.update(config.copyWith(autoShowBottom: v));
 
+  void setPhoneLayout(PhoneLayout v) =>
+      settings.update(config.copyWith(phoneLayout: v));
+
   /// Moves the panel to the other display; a panel already shown is shown
   /// again there.
   Future<void> setPanelDisplay(int id) async {

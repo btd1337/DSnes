@@ -53,6 +53,13 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         /** Show fps / frame time / resolution / audio (Settings, DEV). */
         const val EXTRA_SHOW_STATS = "showStats"
 
+        /** One screen (a phone): "portrait" or "landscape"; absent with two
+         *  screens. */
+        const val EXTRA_PHONE_LAYOUT = "phoneLayout"
+
+        /** Portrait: show the game's panel under the game. */
+        const val EXTRA_INLINE_PANEL = "inlinePanel"
+
         // libretro RETRO_DEVICE_ID_JOYPAD_* bits.
         private const val B = 0
         private const val Y = 1
@@ -110,6 +117,28 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
     private lateinit var menu: EmulatorMenu
     private var keyBits = 0
 
+    /** On-screen controller, shown while no gamepad is connected. */
+    private lateinit var touch: TouchControls
+    private var touchBits = 0
+    private var touchFast = false
+
+    /** One screen, upright: game on top, then the panel, then the pad. */
+    private var portrait = false
+    private var inlinePanel = false
+    private lateinit var panelBox: FrameLayout
+
+    /** Portrait regions for a [w] x [h] window: game height, controller
+     *  height (0 when hidden). The panel gets what is left between them. */
+    private fun portraitRegions(w: Int, h: Int): Pair<Int, Int> {
+        val gh = minOf(w * 3 / 4, h / 2)
+        val ch = when {
+            touch.visibility != View.VISIBLE -> 0
+            inlinePanel -> minOf(h - gh, w * 3 / 5)
+            else -> h - gh
+        }
+        return gh to ch
+    }
+
     /** The user's button mapping, or the defaults. */
     private val keyMap: Map<Int, Int> by lazy {
         val b = intent.getBundleExtra(EXTRA_KEYS)
@@ -125,7 +154,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
     private var fast = false
 
     private fun updateFast() {
-        val on = (r2Key || r2Axis) && !menu.isOpen
+        val on = (r2Key || r2Axis || touchFast) && !menu.isOpen
         if (on != fast) {
             fast = on
             nativeSetFastForward(on)
@@ -173,11 +202,35 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
             setPadding(24, 16, 24, 16)
             visibility = if (intent.getBooleanExtra(EXTRA_SHOW_STATS, false)) View.VISIBLE else View.GONE
         }
+        portrait = intent.getStringExtra(EXTRA_PHONE_LAYOUT) == "portrait"
+        inlinePanel = portrait && intent.getBooleanExtra(EXTRA_INLINE_PANEL, false)
+        when (intent.getStringExtra(EXTRA_PHONE_LAYOUT)) {
+            "portrait" -> requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+            "landscape" -> requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        }
+        panelBox = FrameLayout(this)
         val root = object : FrameLayout(this) {
+            // Upright, the panel and the pad get their own areas: measure
+            // them at that size (the panel's FlutterView lays out its
+            // surface from its measured size).
+            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+                if (!portrait) return
+                val w = measuredWidth
+                val h = measuredHeight
+                val (gh, ch) = portraitRegions(w, h)
+                val exact = { v: Int -> MeasureSpec.makeMeasureSpec(maxOf(v, 0), MeasureSpec.EXACTLY) }
+                panelBox.measure(exact(w), exact(h - gh - ch))
+                touch.measure(exact(w), exact(ch))
+            }
+
             // Keep the picture 4:3 (or the cropped part of it) and centered.
             override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
                 val w = r - l
-                val h = b - t
+                val fullH = b - t
+                val regions = if (portrait) portraitRegions(w, fullH) else null
+                // Upright, the picture goes in the top part only.
+                val h = regions?.first ?: fullH
                 val lines = EmuNative.cropLines.takeIf { it in 1..223 } ?: 224
                 var sw: Int
                 var sh: Int
@@ -207,7 +260,15 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
                 val y = (h - sh) / 2
                 surface.layout(x, y, x + sw, y + sh)
                 stats.layout(0, 0, stats.measuredWidth, stats.measuredHeight)
-                menu.layout(0, 0, w, h)
+                if (regions != null) {
+                    val (gh, ch) = regions
+                    panelBox.layout(0, gh, w, fullH - ch)
+                    touch.layout(0, fullH - ch, w, fullH)
+                } else {
+                    panelBox.layout(0, 0, 0, 0)
+                    touch.layout(0, 0, w, fullH)
+                }
+                menu.layout(0, 0, w, fullH)
             }
         }
         root.setBackgroundColor(Color.BLACK)
@@ -215,6 +276,15 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         EmuNative.onCropChanged = { root.requestLayout() }
         root.addView(surface, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         root.addView(stats, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START))
+        touch = TouchControls(
+            this,
+            onButtons = { touchBits = it; pushButtons() },
+            onFast = { touchFast = it; updateFast() },
+            onPause = { openMenu() },
+            portrait = portrait,
+        )
+        root.addView(panelBox, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        root.addView(touch, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         menu = EmulatorMenu(
             this,
             intent.getBundleExtra(EXTRA_TEXTS),
@@ -244,7 +314,10 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         } catch (_: Exception) {
             null
         }
-        if (intent.getBooleanExtra(EXTRA_SHOW_BOTTOM, false)) {
+        if (inlinePanel) {
+            intent.getStringExtra(EXTRA_CONFIG)?.let { BottomScreenController.lastConfig = it }
+            BottomScreenController.showInline(panelBox)
+        } else if (intent.getBooleanExtra(EXTRA_SHOW_BOTTOM, false)) {
             intent.getStringExtra(EXTRA_CONFIG)?.let { BottomScreenController.lastConfig = it }
             BottomScreenController.showFor(this)
         }
@@ -321,6 +394,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
 
     private fun openMenu() {
         if (menu.isOpen) return
+        touch.clear()
         keyBits = 0
         axisBits = 0
         pushButtons()
@@ -397,6 +471,12 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
     // ---- input ----
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        // A gamepad key hides the on-screen controller even if the device
+        // list missed the gamepad.
+        if (touch.visibility == View.VISIBLE && event.isFromSource(InputDevice.SOURCE_GAMEPAD)) {
+            touch.clear()
+            touch.visibility = View.GONE
+        }
         if (event.keyCode == KeyEvent.KEYCODE_BUTTON_R2) {
             r2Key = event.action != KeyEvent.ACTION_UP
             updateFast()
@@ -460,5 +540,5 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         return true
     }
 
-    private fun pushButtons() = nativeSetButtons(keyBits or axisBits)
+    private fun pushButtons() = nativeSetButtons(keyBits or axisBits or touchBits)
 }

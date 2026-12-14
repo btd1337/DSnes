@@ -9,6 +9,7 @@ import android.os.Looper
 import android.provider.Settings
 import android.util.Log
 import android.view.Display
+import android.view.ViewGroup
 import io.flutter.FlutterInjector
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.dart.DartExecutor
@@ -42,6 +43,10 @@ object BottomScreenController {
     private var presentation: BottomWindow? = null
     private var host: Context? = null
     private val main = Handler(Looper.getMainLooper())
+
+    /** True while the engine runs for a panel inside the emulator (one
+     *  screen, upright): the Dart side scales the panel to fit. */
+    private var engineInline = false
 
     /** Latest AppConfig JSON from Dart (entry-point arg for a new engine). */
     var lastConfig: String = "{}"
@@ -124,7 +129,7 @@ object BottomScreenController {
     fun show(host: Context, overlay: Boolean): String? {
         if (isShowing) return null
         val display = findBottomDisplay(host) ?: return "no_secondary_display"
-        val eng = ensureEngine(host.applicationContext)
+        val eng = ensureEngine(host.applicationContext, inline = false)
         return try {
             val p: BottomWindow = if (overlay) {
                 BottomOverlayWindow(host, display, eng)
@@ -177,6 +182,27 @@ object BottomScreenController {
         show(activity, overlay = false)
     }
 
+    /**
+     * One screen, upright: shows the panel in [container], a view of the
+     * emulator's layout under the game.
+     */
+    fun showInline(container: ViewGroup) {
+        if (presentation != null) hide()
+        val eng = ensureEngine(container.context.applicationContext, inline = true)
+        val p = BottomInlineView(container, eng)
+        p.setOnDismissListener {
+            if (presentation === p) {
+                presentation = null
+                destroyEngine()
+                notifyState(null)
+            }
+        }
+        p.show()
+        presentation = p
+        host = container.context
+        notifyState(null)
+    }
+
     /** Activity mode: the Presentation cannot outlive its activity. */
     fun hideIfHostedBy(context: Context) {
         if (host === context) hide()
@@ -211,8 +237,12 @@ object BottomScreenController {
         }
     }
 
-    private fun ensureEngine(appContext: Context): FlutterEngine {
-        engine?.let { return it }
+    private fun ensureEngine(appContext: Context, inline: Boolean): FlutterEngine {
+        engine?.let {
+            if (engineInline == inline) return it
+            destroyEngine()
+        }
+        engineInline = inline
         val loader = FlutterInjector.instance().flutterLoader()
         if (!loader.initialized()) {
             loader.startInitialization(appContext)
@@ -251,7 +281,7 @@ object BottomScreenController {
             .setMethodCallHandler { call, result -> EmuNative.handle(call, result) }
         eng.dartExecutor.executeDartEntrypoint(
             DartExecutor.DartEntrypoint(loader.findAppBundlePath(), ENTRY_POINT),
-            listOf(lastConfig),
+            if (inline) listOf(lastConfig, "inline") else listOf(lastConfig),
         )
         engine = eng
         return eng

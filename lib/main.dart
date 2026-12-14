@@ -18,6 +18,7 @@ import 'profiles/profile_registry.dart';
 import 'settings/settings_binding.dart';
 import 'settings/settings_page.dart';
 import 'ui/app_theme.dart';
+import 'ui/single_screen_notice.dart';
 import 'ui/update_dialog.dart';
 
 /// Top screen (main activity): game library, settings.
@@ -66,10 +67,13 @@ Future<void> main() async {
     ],
   ));
 
-  // A newer release on GitHub: say so once per start.
-  updates.check().then((_) {
-    final r = updates.available.value;
-    if (r != null) showUpdateDialog(r);
+  // One screen (a phone): say once what works there, then the update check.
+  maybeShowSingleScreenNotice().whenComplete(() {
+    // A newer release on GitHub: say so once per start.
+    updates.check().then((_) {
+      final r = updates.available.value;
+      if (r != null) showUpdateDialog(r);
+    });
   });
 }
 

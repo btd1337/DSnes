@@ -7,6 +7,7 @@ import '../core/status_text.dart';
 import '../core/update_service.dart';
 import '../i18n/app_translations.dart';
 import '../ui/app_theme.dart';
+import '../ui/single_screen_notice.dart';
 import '../ui/update_dialog.dart';
 import 'games_sections.dart';
 import 'ra_login.dart';
@@ -48,22 +49,28 @@ class SettingsPage extends GetView<SettingsController> {
         title: AppTitle(subtitle: 'settings'.tr),
         actions: const [KofiButton(), SizedBox(width: 12)],
       ),
-      body: Row(
+      // Narrow (a phone held upright): the menu shows icons only.
+      body: LayoutBuilder(builder: (context, box) {
+        final compact = box.maxWidth < 700;
+        return Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
-            width: 280,
+            width: compact ? 68 : 280,
             child: FocusTraversalGroup(
               child: Obx(() {
                 final selected = controller.section.value;
                 return ListView(
-                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
+                  padding: compact
+                      ? const EdgeInsets.fromLTRB(6, 4, 6, 16)
+                      : const EdgeInsets.fromLTRB(12, 4, 12, 16),
                   children: [
                     for (var i = 0; i < _sections.length; i++)
                       _NavItem(
                         def: _sections[i],
                         selected: i == selected,
                         autofocus: i == 0,
+                        compact: compact,
                         onSelect: () => controller.section.value = i,
                       ),
                   ],
@@ -78,7 +85,9 @@ class SettingsPage extends GetView<SettingsController> {
                 final def = _sections[controller.section.value];
                 return SingleChildScrollView(
                   key: ValueKey(def.titleKey),
-                  padding: const EdgeInsets.fromLTRB(28, 12, 28, 28),
+                  padding: compact
+                      ? const EdgeInsets.fromLTRB(14, 12, 14, 28)
+                      : const EdgeInsets.fromLTRB(28, 12, 28, 28),
                   child: Align(
                     alignment: Alignment.topLeft,
                     child: ConstrainedBox(
@@ -102,7 +111,8 @@ class SettingsPage extends GetView<SettingsController> {
             ),
           ),
         ],
-      ),
+      );
+      }),
     );
   }
 }
@@ -114,11 +124,15 @@ class _NavItem extends StatelessWidget {
     required this.selected,
     required this.onSelect,
     this.autofocus = false,
+    this.compact = false,
   });
 
   final _SectionDef def;
   final bool selected;
   final bool autofocus;
+
+  /// Icon only, with the name as a tooltip.
+  final bool compact;
   final VoidCallback onSelect;
 
   @override
@@ -136,7 +150,16 @@ class _NavItem extends StatelessWidget {
           onFocusChange: (f) {
             if (f && !selected) onSelect();
           },
-          child: Padding(
+          child: compact
+              ? Tooltip(
+                  message: def.titleKey.tr,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    child: Icon(def.icon,
+                        size: 24, color: selected ? Snes.lavender : Snes.muted),
+                  ),
+                )
+              : Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Row(children: [
               Icon(def.icon, size: 22, color: selected ? Snes.lavender : Snes.muted),
@@ -349,6 +372,8 @@ class _SettingsForm extends GetView<SettingsController> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _Appearance(config: c),
+          const SizedBox(height: 16),
+          const PhoneLayoutChoice(),
           const SizedBox(height: 16),
           const BackupSection(),
         ],
