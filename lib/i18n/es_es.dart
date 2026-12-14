@@ -544,4 +544,11 @@ const Map<String, String> esES = {
   'cv4_subweapon': "Arma secundaria",
   'cv4_block': "Bloque",
   'cv4_whip': "Látigo",
+
+  // Battletoads & Double Dragon panel
+  'btdd_level': "Nivel",
+  'btdd_continues': "Continues",
+  'btdd_lives': "Vidas",
+  'btdd_score': "Puntaje",
+  'btdd_player': "Jugador @n",
 };

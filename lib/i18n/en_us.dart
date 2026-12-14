@@ -542,4 +542,11 @@ const Map<String, String> enUS = {
   'cv4_subweapon': "Sub-weapon",
   'cv4_block': "Block",
   'cv4_whip': "Whip",
+
+  // Battletoads & Double Dragon panel
+  'btdd_level': "Level",
+  'btdd_continues': "Continues",
+  'btdd_lives': "Lives",
+  'btdd_score': "Score",
+  'btdd_player': "Player @n",
 };

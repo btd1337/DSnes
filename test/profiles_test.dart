@@ -98,6 +98,16 @@ void main() {
     expect(cv4.inLevel({'game_state': 1, 'time': 439}), isFalse);
   });
 
+  test('Battletoads & Double Dragon: panel only in a level, HUD strip hidden', () {
+    final p = registry.profiles.firstWhere((p) => p.id == 'btdd');
+    expect(p.inLevel({'screen': 0, 'in_game': 1, 'p1_lives': 3}), isTrue);
+    expect(p.inLevel({'screen': 0x15, 'in_game': 1, 'p1_lives': 3}), isFalse);
+    expect(p.inLevel({'screen': 0, 'in_game': 0, 'p1_lives': 3}), isFalse);
+    expect(p.inLevel({'screen': 0, 'in_game': 1, 'p1_lives': 0xFF}), isFalse);
+    final c = p.topCrop!;
+    expect((c.y, c.h, c.hideBg, c.hideBgModes, c.cleanLines), (0, 224, 3, 2, 20));
+  });
+
   test('DKC1 has no DK Coin', () {
     final dkc1 = registry.profiles.firstWhere((p) => p.id == 'dkc1');
     expect(dkc1.watches.map((w) => w.id), isNot(contains('dk_coin')));
@@ -142,6 +152,10 @@ void main() {
       'Super Mario RPG - Legend of the Seven Stars (USA)': 'smrpg',
       'Super Castlevania IV (USA)': 'castlevania4',
       'Akumajou Dracula (Japan)': 'castlevania4',
+      'Battletoads-Double Dragon (USA)': 'btdd',
+      'Battletoads-Double Dragon (Europe)': 'btdd',
+      'Battletoads & Double Dragon - The Ultimate Team (E)': 'btdd',
+      'Battletoads in Battlemaniacs (USA)': null,
       'Super Castlevania IV (Europe)': null,
       'Castlevania - Dracula X (USA)': null,
     };
@@ -157,7 +171,7 @@ void main() {
   });
 
   group('panels render without overflow (bottom screen, all languages)', () {
-    for (final p in ['dkc1', 'dkc2', 'dkc3', 'issd', 'super_metroid', 'smk', 'smrpg', 'castlevania4']) {
+    for (final p in ['dkc1', 'dkc2', 'dkc3', 'issd', 'super_metroid', 'smk', 'smrpg', 'castlevania4', 'btdd']) {
       for (final locale in AppLocales.supported) {
         testWidgets('$p ${AppLocales.tagOf(locale)}', (tester) async {
           // 1080x1240 px at 1.5x (the emulator's overlay display density).

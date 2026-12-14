@@ -545,4 +545,11 @@ const Map<String, String> ptBR = {
   'cv4_subweapon': "Arma secundária",
   'cv4_block': "Bloco",
   'cv4_whip': "Chicote",
+
+  // Battletoads & Double Dragon panel
+  'btdd_level': "Fase",
+  'btdd_continues': "Continues",
+  'btdd_lives': "Vidas",
+  'btdd_score': "Pontos",
+  'btdd_player': "Jogador @n",
 };
