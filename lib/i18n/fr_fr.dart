@@ -573,4 +573,7 @@ const Map<String, String> frFR = {
   'btdd_lives': "Vies",
   'btdd_score': "Score",
   'btdd_player': "Joueur @n",
+  'aladdin_level': "Niveau",
+  'aladdin_apples': "Pommes",
+  'aladdin_gems': "Gemmes",
 };

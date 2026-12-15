@@ -571,4 +571,7 @@ const Map<String, String> esES = {
   'btdd_lives': "Vidas",
   'btdd_score': "Puntaje",
   'btdd_player': "Jugador @n",
+  'aladdin_level': "Nivel",
+  'aladdin_apples': "Manzanas",
+  'aladdin_gems': "Gemas",
 };
