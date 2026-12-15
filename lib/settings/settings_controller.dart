@@ -205,6 +205,12 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
   void setDevMode(bool v) => settings.update(config.copyWith(devMode: v));
 
   void setShowEmuStats(bool v) => settings.update(config.copyWith(showEmuStats: v));
+  void setTouchDiagonals(bool v) => settings.update(config.copyWith(touchDiagonals: v));
+
+  /// A phone with one screen (the on-screen controls and the upright
+  /// layout apply there). An empty display list (tests) is not a phone.
+  bool get onPhone =>
+      display.displays.isNotEmpty && display.displays.every((d) => d.isDefault);
 
   void setFastForwardSound(FastForwardSound v) =>
       settings.update(config.copyWith(fastForwardSound: v));
