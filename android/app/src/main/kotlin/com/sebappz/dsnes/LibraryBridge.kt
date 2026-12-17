@@ -12,6 +12,7 @@ import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.provider.DocumentsContract
+import android.provider.OpenableColumns
 import android.provider.Settings
 import android.util.Log
 import io.flutter.plugin.common.MethodCall
@@ -59,6 +60,41 @@ class LibraryBridge(private val activity: Activity) {
     private var pendingPick: MethodChannel.Result? = null
     private var pendingImage: MethodChannel.Result? = null
 
+    /** ROM another app asked to open; Dart takes it with `takeOpenedRom`. */
+    @Volatile
+    private var pendingOpen: Uri? = null
+
+    fun openRom(uri: Uri) {
+        pendingOpen = uri
+    }
+
+    /** The same fields a library scan gives for a ROM, for one the library does not list. */
+    private fun describeOpened(uri: Uri): Map<String, Any?> {
+        val name = displayName(uri) ?: "game.sfc"
+        val ext = name.substringAfterLast('.', "").lowercase()
+        val size = try {
+            activity.contentResolver.openFileDescriptor(uri, "r")?.use { it.statSize } ?: 0L
+        } catch (e: Exception) {
+            0L
+        }
+        return mapOf(
+            "name" to name,
+            "ext" to ext,
+            "uri" to uri.toString(),
+            "path" to if (uri.scheme == "file") uri.path else null,
+            "size" to size,
+            "innerName" to if (ext == "zip") zipRomName(uri) else null,
+        )
+    }
+
+    private fun displayName(uri: Uri): String? {
+        if (uri.scheme == "file") return uri.lastPathSegment
+        return activity.contentResolver
+            .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+            ?.use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getString(0) else null }
+            ?: uri.lastPathSegment
+    }
+
     fun handle(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "pickFolder" -> pickFolder(result)
@@ -77,6 +113,12 @@ class LibraryBridge(private val activity: Activity) {
                 val uri = call.argument<String>("uri") ?: return result.error("bad_args", null, null)
                 val zip = call.argument<Boolean>("zip") ?: false
                 background(result) { hashRom(Uri.parse(uri), zip) }
+            }
+            "hasOpenedRom" -> result.success(pendingOpen != null)
+            "takeOpenedRom" -> background(result) {
+                val uri = pendingOpen
+                pendingOpen = null
+                uri?.let { describeOpened(it) }
             }
             "retroArchPackages" -> result.success(installedRetroArch())
             "launch" -> {
@@ -381,8 +423,11 @@ class LibraryBridge(private val activity: Activity) {
                     }
                 }
             } else {
-                val name = DocumentsContract.getDocumentId(uri).substringAfterLast('/')
-                    .substringAfterLast(':').ifBlank { "game.sfc" }
+                val name = (if (DocumentsContract.isDocumentUri(activity, uri)) {
+                    DocumentsContract.getDocumentId(uri).substringAfterLast('/').substringAfterLast(':')
+                } else {
+                    displayName(uri).orEmpty()
+                }).ifBlank { "game.sfc" }
                 File(dir, name).also { f ->
                     cr.openInputStream(uri)?.use { input -> f.outputStream().use { input.copyTo(it) } }
                         ?: return "emu_copy_failed"

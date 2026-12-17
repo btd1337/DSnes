@@ -308,6 +308,7 @@ const Map<String, String> esES = {
   'play_retroarch': "Abrir en RetroArch",
   'kofi': "Ko-fi",
   'kofi_tooltip': "Apoya DSnes en Ko-fi",
+  'loading_game': 'Cargando…',
   'emu_copy_failed': "No se pudo leer la ROM.",
   'emu_load_failed': "bsnes no pudo abrir esta ROM.",
   'emu_menu_title': "Pausa",

@@ -14,6 +14,8 @@ import 'core/update_service.dart';
 import 'i18n/app_translations.dart';
 import 'library/cover_service.dart';
 import 'library/library_binding.dart';
+import 'library/library_bridge.dart';
+import 'library/library_controller.dart';
 import 'library/library_page.dart';
 import 'profiles/profile_registry.dart';
 import 'settings/settings_binding.dart';
@@ -35,6 +37,7 @@ Future<void> main() async {
   // screen uses.
   Get.put(await ProfileRegistry.load(), permanent: true);
   Get.put(CoverService(), permanent: true);
+  LibraryController.startedWithRom = await const LibraryBridge().hasOpenedRom();
   Get.put(ControlsService(), permanent: true);
   final updates = Get.put(UpdateService(), permanent: true);
   updates.loadVersion();
