@@ -45,12 +45,13 @@ class LibraryBridge(private val activity: Activity) {
         /** Largest picked cover image read into memory. */
         private const val MAX_IMAGE_BYTES = 20 * 1024 * 1024
         private const val TAG = "DSnesLibrary"
-        private val ROM_EXTENSIONS = setOf("sfc", "smc", "zip")
+        private val ROM_EXTENSIONS = RomFile.EXTENSIONS
         private val IMAGE_EXTENSIONS = setOf("png", "jpg", "jpeg", "webp")
-        private val ROM_IN_ZIP = setOf("sfc", "smc", "swc", "fig")
+        private val ROM_IN_ZIP = RomFile.IN_ZIP
         /** Soft patches RetroArch applies when named like the content. */
         private val PATCH_EXTENSIONS = setOf("ips", "bps", "ups")
         private const val MAX_DEPTH = 3
+        private val NOT_A_ROM = mapOf<String, Any?>("error" to "open_not_rom")
         val RETROARCH_PACKAGES = listOf("com.retroarch", "com.retroarch.aarch64", "com.retroarch.ra32")
         private const val RETRO_ACTIVITY = "com.retroarch.browser.retroactivity.RetroActivityFuture"
     }
@@ -70,8 +71,10 @@ class LibraryBridge(private val activity: Activity) {
 
     /** The same fields a library scan gives for a ROM, for one the library does not list. */
     private fun describeOpened(uri: Uri): Map<String, Any?> {
-        val name = displayName(uri) ?: "game.sfc"
-        val ext = name.substringAfterLast('.', "").lowercase()
+        val name = displayName(uri) ?: return NOT_A_ROM
+        if (!RomFile.isSupportedName(name)) return NOT_A_ROM
+        val ext = RomFile.extension(name)
+        val innerName = if (ext == "zip") zipRomName(uri) ?: return NOT_A_ROM else null
         val size = try {
             activity.contentResolver.openFileDescriptor(uri, "r")?.use { it.statSize } ?: 0L
         } catch (e: Exception) {
@@ -83,7 +86,7 @@ class LibraryBridge(private val activity: Activity) {
             "uri" to uri.toString(),
             "path" to if (uri.scheme == "file") uri.path else null,
             "size" to size,
-            "innerName" to if (ext == "zip") zipRomName(uri) else null,
+            "innerName" to innerName,
         )
     }
 
@@ -448,7 +451,7 @@ class LibraryBridge(private val activity: Activity) {
         if (BottomScreenController.panelOnDefaultDisplay(activity)) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val options = ActivityOptions.makeBasic()
             .setLaunchDisplayId(BottomScreenController.gameDisplayId(activity)).toBundle()
-        main.post { activity.startActivity(intent, options) }
+        main.post { EmulatorActivity.closeRunning { activity.startActivity(intent, options) } }
         return null
     }
 

@@ -160,14 +160,16 @@ class LibraryController extends GetxController {
   /// Plays the ROM another app opened with VIEW, if there is one, in the
   /// built-in emulator.
   Future<void> playOpened() async {
-    final GameEntry? opened;
+    final ({GameEntry? game, String? error}) taken;
     try {
-      opened = await bridge.takeOpenedRom();
+      taken = await bridge.takeOpenedRom();
     } on PlatformException {
       return;
     }
+    final opened = taken.game;
     if (opened == null) {
       opening.value = false;
+      if (taken.error != null) _showLaunchError(taken.error!);
       return;
     }
     opening.value = true;
@@ -176,10 +178,11 @@ class LibraryController extends GetxController {
        loading screen until it covers this one. */
     await Future<void>.delayed(const Duration(seconds: 1));
     opening.value = false;
-    if (err != null) {
-      Get.snackbar('launch_error_title'.tr, err.tr, snackPosition: SnackPosition.BOTTOM);
-    }
+    if (err != null) _showLaunchError(err);
   }
+
+  void _showLaunchError(String key) =>
+      Get.snackbar('launch_error_title'.tr, key.tr, snackPosition: SnackPosition.BOTTOM);
 
   Future<void> pickFolder() async {
     final picked = await bridge.pickFolder();
