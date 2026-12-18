@@ -4,11 +4,11 @@ Pushing a tag `vX.Y.Z` builds, signs and drafts a release by itself (`.github/wo
 
 How the work is split:
 
-1. **build**: compiles both APKs, with the shader library for each ABI. It has no signing keys.
+1. **version** (gate): checks the tag against `pubspec.yaml`. **librashader** (one job per ABI) and **apk** (universal and store) then build in parallel. None of them has signing keys.
 2. **sign**: the only job that sees the keys. It downloads the APKs, signs them with the original key and the release key joined by the rotation proof, checks the signature and deletes the keys. It runs no code from the repository.
 3. **publish**: the only job that can write. It attests where the files were built and creates the draft release.
 
-The build and sign jobs use the `release` environment, so each waits for the owner's approval.
+The version and sign jobs use the `release` environment, so each waits for the owner's approval.
 
 ## Before starting
 
@@ -48,7 +48,7 @@ The build and sign jobs use the `release` environment, so each waits for the own
    git tag v0.11.4 && git push origin v0.11.4
    ```
 
-3. Open the **Actions** tab, then the run named *Release*, and approve the pending deployments (build, then sign).
+3. Open the **Actions** tab, then the run named *Release*, and approve the pending deployments (version, then sign).
 4. When the run is green, open **Releases**, check the draft (files, certificate fingerprints, notes) and publish it.
 
 To redo a release that already exists, delete the release and the tag, then push the tag again; the workflow never replaces files of an existing release.

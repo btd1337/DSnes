@@ -1,6 +1,6 @@
 name: Release
 
-# A push of a version tag (v1.2.3) builds, signs and drafts the release. The build job never
+# A push of a version tag (v1.2.3) builds, signs and drafts the release. The build jobs never
 # sees the signing keys; the signing job never runs code from the repository; only the last
 # job can write to the repository, and it publishes a draft that the owner reviews.
 on:
@@ -17,11 +17,12 @@ concurrency:
 env:
   FLUTTER_VERSION: "3.50.1"
   NDK_VERSION: "28.2.13676358"
+  LIBRASHADER_NDK_VERSION: "30.0.16248370"
   CMAKE_VERSION: "3.22.1"
   CARGO_NDK_VERSION: "4.1.2"
 
 jobs:
-  build:
+  version:
     runs-on: ubuntu-24.04
     environment: release
     outputs:
@@ -29,7 +30,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          submodules: recursive
           persist-credentials: false
 
       - name: The tag must match the app version
@@ -42,6 +42,62 @@ jobs:
           }
           echo "version=${version}" >> "$GITHUB_OUTPUT"
 
+  librashader:
+    needs: version
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - abi: arm64-v8a
+            target: aarch64-linux-android
+          - abi: armeabi-v7a
+            target: armv7-linux-androideabi
+          - abi: x86_64
+            target: x86_64-linux-android
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Rust target and cargo-ndk
+        run: |
+          rustup target add "${{ matrix.target }}"
+          cargo install cargo-ndk --version "${CARGO_NDK_VERSION}" --locked
+
+      - name: Shader library (librashader)
+        run: |
+          export ANDROID_NDK_HOME="${ANDROID_HOME}/ndk/${LIBRASHADER_NDK_VERSION}"
+          tool/build_librashader.sh "${{ matrix.abi }}"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: librashader-${{ matrix.abi }}
+          path: android/app/src/main/jniLibs
+          retention-days: 1
+          if-no-files-found: error
+
+  apk:
+    needs: [version, librashader]
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - name: universal
+            suffix: ""
+            build_args: ""
+            abis: arm64-v8a armeabi-v7a x86_64
+          - name: store
+            suffix: _arm64-v8a
+            build_args: --target-platform android-arm64 --dart-define=DSNES_NO_UPDATER=true --android-project-arg noUpdater=true
+            abis: arm64-v8a
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -53,46 +109,40 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: false
 
-      - name: Android NDK and CMake
+      - name: Android NDK and CMake that the app asks for
         run: |
           "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" \
             "ndk;${NDK_VERSION}" "cmake;${CMAKE_VERSION}"
-          echo "ANDROID_NDK_HOME=${ANDROID_HOME}/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
 
-      - name: Rust targets and cargo-ndk
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: librashader-*
+          merge-multiple: true
+          path: android/app/src/main/jniLibs
+
+      - name: Build the APK
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          SUFFIX: ${{ matrix.suffix }}
+          BUILD_ARGS: ${{ matrix.build_args }}
+          ABIS: ${{ matrix.abis }}
         run: |
-          rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
-          cargo install cargo-ndk --version "${CARGO_NDK_VERSION}" --locked
-
-      - name: Shader library (librashader) for the three ABIs
-        run: tool/build_librashader.sh arm64-v8a armeabi-v7a x86_64
-
-      - name: Build the APKs
-        run: |
-          version="${{ steps.version.outputs.version }}"
           mkdir -p out
           flutter pub get
-          flutter build apk --release
-          cp build/app/outputs/flutter-apk/app-release.apk "out/DSnes-v${version}.apk"
-          flutter build apk --release --target-platform android-arm64 \
-            --dart-define=DSNES_NO_UPDATER=true --android-project-arg noUpdater=true
-          cp build/app/outputs/flutter-apk/app-release.apk "out/DSnes-v${version}_arm64-v8a.apk"
-
-      - name: The shader library is inside each APK
-        run: |
-          version="${{ steps.version.outputs.version }}"
-          tool/check_apk_libs.sh "out/DSnes-v${version}.apk" arm64-v8a armeabi-v7a x86_64
-          tool/check_apk_libs.sh "out/DSnes-v${version}_arm64-v8a.apk" arm64-v8a
+          flutter build apk --release ${BUILD_ARGS}
+          apk="out/DSnes-v${VERSION}${SUFFIX}.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "${apk}"
+          tool/check_apk_libs.sh "${apk}" ${ABIS}
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: unsigned
+          name: unsigned-${{ matrix.name }}
           path: out/*.apk
           retention-days: 1
           if-no-files-found: error
 
   sign:
-    needs: build
+    needs: [version, apk]
     runs-on: ubuntu-24.04
     environment: release
     permissions: {}
@@ -101,7 +151,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: unsigned
+          pattern: unsigned-*
+          merge-multiple: true
           path: unsigned
 
       - name: Sign
@@ -148,7 +199,7 @@ jobs:
           if-no-files-found: error
 
   publish:
-    needs: [build, sign]
+    needs: [version, sign]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -171,7 +222,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           FINGERPRINT: ${{ needs.sign.outputs.fingerprint }}
           ATTESTATION_URL: ${{ steps.attest.outputs.attestation-url }}
-          VERSION: ${{ needs.build.outputs.version }}
+          VERSION: ${{ needs.version.outputs.version }}
         run: |
           cat > notes.md <<NOTES
           Signing certificates (SHA-256): \`${FINGERPRINT}\`
