@@ -158,7 +158,7 @@ class LibraryController extends GetxController {
   }
 
   /// Plays the ROM another app opened with VIEW, if there is one, in the
-  /// built-in emulator.
+  /// emulator chosen in Settings, as a tap on a library game does.
   Future<void> playOpened() async {
     final ({GameEntry? game, String? error}) taken;
     try {
@@ -173,8 +173,8 @@ class LibraryController extends GetxController {
       return;
     }
     opening.value = true;
-    final err = await playInternal(_withProfile(opened));
-    /* The emulator window opens right after playInternal returns; keep the
+    final err = await play(_withProfile(opened));
+    /* The emulator window opens right after play returns; keep the
        loading screen until it covers this one. */
     await Future<void>.delayed(const Duration(seconds: 1));
     opening.value = false;

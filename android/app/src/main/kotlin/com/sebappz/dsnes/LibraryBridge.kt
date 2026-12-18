@@ -53,6 +53,7 @@ class LibraryBridge(private val activity: Activity) {
         private const val MAX_DEPTH = 3
         private val NOT_A_ROM = mapOf<String, Any?>("error" to "open_not_rom")
         val RETROARCH_PACKAGES = listOf("com.retroarch", "com.retroarch.aarch64", "com.retroarch.ra32")
+        private const val EXTERNAL_STORAGE_AUTHORITY = "com.android.externalstorage.documents"
         private const val RETRO_ACTIVITY = "com.retroarch.browser.retroactivity.RetroActivityFuture"
     }
 
@@ -84,10 +85,21 @@ class LibraryBridge(private val activity: Activity) {
             "name" to name,
             "ext" to ext,
             "uri" to uri.toString(),
-            "path" to if (uri.scheme == "file") uri.path else null,
+            "path" to openedPath(uri),
             "size" to size,
             "innerName" to innerName,
         )
+    }
+
+    /** The file's path, which RetroArch needs: known for a file URI and for a document on the device's storage. */
+    private fun openedPath(uri: Uri): String? = when {
+        uri.scheme == "file" -> uri.path
+        uri.authority == EXTERNAL_STORAGE_AUTHORITY -> try {
+            docIdToPath(DocumentsContract.getDocumentId(uri))
+        } catch (e: IllegalArgumentException) {
+            null
+        }
+        else -> null
     }
 
     private fun displayName(uri: Uri): String? {
