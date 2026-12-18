@@ -85,8 +85,11 @@ jobs:
           if-no-files-found: error
 
   apk:
-    needs: [version, librashader]
+    needs: version
     runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      actions: read
     strategy:
       fail-fast: true
       matrix:
@@ -116,13 +119,36 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: false
 
+      - name: Build without the shader library
+        env:
+          BUILD_ARGS: ${{ matrix.build_args }}
+        run: |
+          flutter pub get
+          flutter build apk --release ${BUILD_ARGS}
+
+      - name: Wait for the shader library of every ABI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in $(seq 1 120); do
+            failed=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/jobs" --paginate \
+              --jq '[.jobs[] | select(.name | startswith("librashader")) | select(.conclusion == "failure" or .conclusion == "cancelled")] | length')
+            [ "${failed}" = "0" ] || { echo "::error::A librashader job failed"; exit 1; }
+            ready=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts" --paginate \
+              --jq '[.artifacts[] | select(.name | startswith("librashader-"))] | length')
+            [ "${ready}" = "3" ] && exit 0
+            sleep 10
+          done
+          echo "::error::The shader libraries did not arrive in 20 minutes"
+          exit 1
+
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: librashader-*
           merge-multiple: true
           path: android/app/src/main/jniLibs
 
-      - name: Build the APK
+      - name: Package the APK with the shader library
         env:
           VERSION: ${{ needs.version.outputs.version }}
           SUFFIX: ${{ matrix.suffix }}
@@ -130,7 +156,6 @@ jobs:
           ABIS: ${{ matrix.abis }}
         run: |
           mkdir -p out
-          flutter pub get
           flutter build apk --release ${BUILD_ARGS}
           apk="out/DSnes-v${VERSION}${SUFFIX}.apk"
           cp build/app/outputs/flutter-apk/app-release.apk "${apk}"
