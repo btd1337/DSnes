@@ -18,6 +18,8 @@ env:
   FLUTTER_VERSION: "3.50.1"
   NDK_VERSION: "30.0.16248370"
   CARGO_NDK_VERSION: "4.1.2"
+  # To update: set the new version and the SHA-256 of cargo-ndk-x86_64-unknown-linux-gnu-v<version>.tgz from github.com/bbqsrc/cargo-ndk/releases.
+  CARGO_NDK_SHA256: 9451622c4567e8abb2c8005001855e32901c0b716ccdd3a173a4375fd03426e1
 
 jobs:
   version:
@@ -58,10 +60,18 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Rust target and cargo-ndk
+      - name: Rust target
+        run: rustup target add "${{ matrix.target }}"
+
+      - name: cargo-ndk (prebuilt release, checked against a pinned SHA-256)
         run: |
-          rustup target add "${{ matrix.target }}"
-          cargo install cargo-ndk --version "${CARGO_NDK_VERSION}" --locked
+          name="cargo-ndk-x86_64-unknown-linux-gnu-v${CARGO_NDK_VERSION}"
+          curl -fsSL -o "${RUNNER_TEMP}/cargo-ndk.tgz" \
+            "https://github.com/bbqsrc/cargo-ndk/releases/download/v${CARGO_NDK_VERSION}/${name}.tgz"
+          echo "${CARGO_NDK_SHA256}  ${RUNNER_TEMP}/cargo-ndk.tgz" | sha256sum -c -
+          mkdir -p "${HOME}/.cargo/bin"
+          tar -xzf "${RUNNER_TEMP}/cargo-ndk.tgz" -C "${HOME}/.cargo/bin" --strip-components=1 "${name}/cargo-ndk"
+          cargo ndk --version
 
       - name: Shader library (librashader)
         run: |
