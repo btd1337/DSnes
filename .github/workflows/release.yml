@@ -1,8 +1,8 @@
 name: Release
 
-# A push of a version tag (v1.2.3) builds, signs and drafts the release. The build jobs never
-# sees the signing keys; the signing job never runs code from the repository; only the last
-# job can write to the repository, and it publishes a draft that the owner reviews.
+# A push of a version tag (v1.2.3) builds, signs and publishes the release. The build jobs never
+# see the signing keys; the signing job never runs code from the repository; only the last
+# job can write to the repository, and the owner approves the signing.
 on:
   push:
     tags: ["v*"]
@@ -24,7 +24,6 @@ env:
 jobs:
   version:
     runs-on: ubuntu-26.04
-    environment: release
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
@@ -185,6 +184,7 @@ jobs:
               --ks "${keys}/release.jks" --ks-pass env:RELEASE_PASS \
               --lineage "${keys}/lineage.bin" \
               --rotation-min-sdk-version 28 \
+              --v4-signing-enabled false \
               --out "out/$(basename "${apk}")" "${apk}"
           done
           rm -rf "${keys}"
@@ -220,17 +220,35 @@ jobs:
         with:
           subject-path: out/*
 
-      - name: Draft the release
+      - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
           FINGERPRINT: ${{ needs.sign.outputs.fingerprint }}
           ATTESTATION_URL: ${{ steps.attest.outputs.attestation-url }}
           VERSION: ${{ needs.version.outputs.version }}
         run: |
-          cat > notes.md <<NOTES
-          Signing certificates (SHA-256): \`${FINGERPRINT}\`
+          changes=$(gh api -X POST "repos/${GITHUB_REPOSITORY}/releases/generate-notes" \
+            -f tag_name="${GITHUB_REF_NAME}" --jq .body)
+          {
+            echo "${changes}"
+            cat <<NOTES
 
-          Check where a file was built:
+          ## Install
+          Download \`DSnes-v${VERSION}.apk\` below and install it over your current version, or tap **Update** in the app. Your settings and library are kept.
+
+          This is still a **beta**. Please report bugs or request games under [Issues](https://github.com/${GITHUB_REPOSITORY}/issues).
+
+          \`DSnes-v${VERSION}_arm64-v8a.apk\` is a smaller build for app stores (IzzyOnDroid): arm64 devices only, and without the in-app update notice. Most people want \`DSnes-v${VERSION}.apk\`.
+
+          ## Check the files
+          Signing certificate (SHA-256): \`${FINGERPRINT}\`
+
+          SHA-256:
+          NOTES
+            (cd out && for f in *.apk; do echo "- \`${f}\`: \`$(sha256sum "${f}" | cut -d' ' -f1)\`"; done)
+            cat <<NOTES
+
+          To check where a file was built:
 
           \`\`\`sh
           gh attestation verify DSnes-v${VERSION}.apk -R ${GITHUB_REPOSITORY} \\
@@ -238,12 +256,14 @@ jobs:
             --source-ref refs/tags/v${VERSION} --deny-self-hosted-runners
           \`\`\`
 
-          The attestation shows that the file was built by this workflow from this tag. It does not show that the code is safe. \`SHA256SUMS\` lists the checksum of each file.
+          The attestation shows that the file was built by this workflow from this tag. It does not show that the code is safe.
           NOTES
+          } > notes.md
           gh release create "${GITHUB_REF_NAME}" out/* -R "${GITHUB_REPOSITORY}" \
-            --draft --verify-tag --generate-notes --notes-file notes.md --title "DSnes ${VERSION}"
+            --draft --verify-tag --notes-file notes.md --title "DSnes ${VERSION}"
+          gh release edit "${GITHUB_REF_NAME}" -R "${GITHUB_REPOSITORY}" --draft=false
           {
-            echo "### Release v${VERSION} (draft)"
+            echo "### Release v${VERSION}"
             echo "- Commit: \`${GITHUB_SHA}\`"
             echo "- Certificate SHA-256: \`${FINGERPRINT}\`"
             echo "- Attestation: ${ATTESTATION_URL}"

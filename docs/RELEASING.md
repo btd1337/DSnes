@@ -1,14 +1,14 @@
 # Releasing
 
-Pushing a tag `vX.Y.Z` builds, signs and drafts a release by itself (`.github/workflows/release.yml`). The draft holds the universal APK, the arm64 APK for app stores and `SHA256SUMS`. Nothing is published until the owner publishes the draft.
+Pushing a tag `vX.Y.Z` builds, signs and publishes a release by itself (`.github/workflows/release.yml`). The release holds the universal APK, the arm64 APK for app stores and `SHA256SUMS`. Its text is written by the workflow: the pull requests since the last tag, grouped by label (`.github/release.yml`), the install notes, the SHA-256 of each APK, the signing certificate and the command that checks where a file was built.
 
 How the work is split:
 
-1. **version** (gate): checks the tag against `pubspec.yaml`. **librashader** (one job per ABI) and **apk** (universal and store) then build in parallel. None of them has signing keys.
+1. **version**: checks the tag against `pubspec.yaml`. **librashader** (one job per ABI) and **apk** (universal and store) then build in parallel. None of them has signing keys.
 2. **sign**: the only job that sees the keys. It downloads the APKs, signs them with the original key and the release key joined by the rotation proof, checks the signature and deletes the keys. It runs no code from the repository.
-3. **publish**: the only job that can write. It attests where the files were built and creates the draft release.
+3. **publish**: the only job that can write. It attests where the files were built and publishes the release.
 
-The version and sign jobs use the `release` environment, so each waits for the owner's approval.
+The sign job uses the `release` environment, so it waits for the owner's approval: no release is signed without it.
 
 ## Before starting
 
@@ -37,7 +37,8 @@ The version and sign jobs use the `release` environment, so each waits for the o
    base64 < ~/.android-keys/dsnes-lineage.bin | gh secret set DSNES_LINEAGE_BASE64 --env release -R OWNER/DSnes
    ```
 
-3. Add a ruleset so that only administrators can create, move or delete tags `v*`. Without it, anyone with write access can start a release.
+3. Turn on **Immutable releases** (Settings → General). Once a release is published, its files and its tag can no longer be replaced, added to or deleted; the text can still be edited. This is what keeps the published APKs as the workflow built them.
+4. Recommended: add a ruleset so that only administrators can create, move or delete tags `v*`. Without it, anyone with write access can start a build (a release is still only signed after the owner approves).
 
 ## Each release
 
@@ -48,10 +49,10 @@ The version and sign jobs use the `release` environment, so each waits for the o
    git tag v0.11.4 && git push origin v0.11.4
    ```
 
-3. Open the **Actions** tab, then the run named *Release*, and approve the pending deployments (version, then sign).
-4. When the run is green, open **Releases**, check the draft (files, certificate fingerprints, notes) and publish it.
+3. Open the **Actions** tab, then the run named *Release*, and approve the pending deployment (sign).
+4. When the run is green, the release is published. Open **Releases** to check it.
 
-To redo a release that already exists, delete the release and the tag, then push the tag again; the workflow never replaces files of an existing release.
+The workflow never replaces files of an existing release. With immutable releases on, a published version cannot be redone: fix the problem and release the next version.
 
 ## Checking a download
 
