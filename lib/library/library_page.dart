@@ -17,6 +17,10 @@ class LibraryPage extends GetView<LibraryController> {
 
   @override
   Widget build(BuildContext context) {
+    return Obx(() => controller.opening.value ? const _OpeningGame() : _library(context));
+  }
+
+  Widget _library(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 44,
@@ -261,6 +265,24 @@ class _Grid extends GetView<LibraryController> {
         ),
       );
     });
+  }
+}
+
+/// Black screen shown while a ROM opened from another app starts.
+class _OpeningGame extends StatelessWidget {
+  const _OpeningGame();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: Center(
+        child: Text(
+          'loading_game'.tr,
+          style: const TextStyle(color: Colors.white70, fontSize: 22),
+        ),
+      ),
+    );
   }
 }
 

@@ -39,6 +39,20 @@ import java.util.zip.CRC32
 class EmulatorActivity : Activity(), SurfaceHolder.Callback {
 
     companion object {
+        private var running: EmulatorActivity? = null
+        private var afterClose: (() -> Unit)? = null
+
+        /** Closes the game that is running, if any, and calls [then] once it has unloaded. */
+        fun closeRunning(then: () -> Unit) {
+            val game = running
+            if (game == null) {
+                then()
+            } else {
+                afterClose = then
+                game.finish()
+            }
+        }
+
         const val EXTRA_ROM = "rom"
         const val EXTRA_ERROR_TEXT = "errorText"
         const val EXTRA_CONFIG = "config"
@@ -226,6 +240,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        running = this
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         surface = SurfaceView(this)
@@ -420,6 +435,8 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         if (isFinishing) BottomScreenController.hideAll(this)
         else BottomScreenController.hideIfHostedBy(this)
         super.onDestroy()
+        if (running === this) running = null
+        afterClose?.also { afterClose = null }?.invoke()
     }
 
     // ---- surface ----

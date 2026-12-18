@@ -38,6 +38,26 @@ class LibraryBridge {
     return list.map(GameEntry.fromMap).toList();
   }
 
+  /// Whether another app opened a ROM that has not been taken yet.
+  Future<bool> hasOpenedRom() async =>
+      await _channel.invokeMethod<bool>('hasOpenedRom') ?? false;
+
+  /// ROM another app opened with VIEW, once; null when there is none.
+  /// [error] is a translation key when the file is not a SNES ROM.
+  Future<({GameEntry? game, String? error})> takeOpenedRom() async {
+    final m = await _channel.invokeMapMethod<String, dynamic>('takeOpenedRom');
+    if (m == null) return (game: null, error: null);
+    final error = m['error'] as String?;
+    return (game: error == null ? GameEntry.fromMap(m) : null, error: error);
+  }
+
+  /// Calls [onOpened] when a ROM is opened while DSnes is already running.
+  void listenOpenedRom(void Function() onOpened) {
+    _channel.setMethodCallHandler((call) async {
+      if (call.method == 'romOpened') onOpened();
+    });
+  }
+
   /// Image chosen in the system picker (gallery, files, Drive...), or null
   /// when cancelled.
   Future<Uint8List?> pickImage() => _channel.invokeMethod<Uint8List>('pickImage');

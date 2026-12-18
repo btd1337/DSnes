@@ -21,6 +21,7 @@ class MainActivity : FlutterActivity() {
 
     private lateinit var library: LibraryBridge
     private lateinit var backup: DsnesBackup
+    private var libraryChannel: MethodChannel? = null
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         // Two screens: the landscape top screen. One screen (a phone):
@@ -59,8 +60,9 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         library = LibraryBridge(this)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.sebappz.dsnes/library")
-            .setMethodCallHandler(library::handle)
+        libraryChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.sebappz.dsnes/library")
+            .also { it.setMethodCallHandler(library::handle) }
+        rememberOpenedRom(intent)
         val inputChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.sebappz.dsnes/input")
         gamepads?.dispose()
         gamepads = GamepadBridge(applicationContext, inputChannel).also {
@@ -171,6 +173,18 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    /** A ROM another app opened with VIEW: kept for Dart, which is told when it is already running. */
+    private fun rememberOpenedRom(intent: Intent?): Boolean {
+        val uri = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.data ?: return false
+        library.openRom(uri)
+        return true
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (rememberOpenedRom(intent)) libraryChannel?.invokeMethod("romOpened", null)
+    }
+
     @Deprecated("Activity result API is not used to keep FlutterActivity as is")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         if (requestCode == LibraryBridge.REQUEST_PICK_FOLDER) {
@@ -194,6 +208,7 @@ class MainActivity : FlutterActivity() {
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         BottomScreenController.mainChannel = null
+        libraryChannel = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 }

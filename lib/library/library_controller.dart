@@ -35,6 +35,11 @@ class LibraryController extends GetxController {
   final error = RxnString();
   final launching = RxnString(); // uri of the game being launched
 
+  /// DSnes was started by another app handing it a ROM: the library stays
+  /// hidden behind a loading screen until the game is up.
+  static bool startedWithRom = false;
+  late final opening = startedWithRom.obs;
+
   /// Per-game core ("bsnes_hd_beta" for one game, the default for the rest),
   /// keyed by the game's content URI.
   final coreOverrides = <String, String>{}.obs;
@@ -147,8 +152,37 @@ class LibraryController extends GetxController {
     if (saved != null) coreOverrides.assignAll(saved.map((k, v) => MapEntry('$k', '$v')));
     final names = _box.read<Map>(_namesKey);
     if (names != null) customNames.assignAll(names.map((k, v) => MapEntry('$k', '$v')));
+    bridge.listenOpenedRom(playOpened);
+    playOpened();
     if (hasFolder) scan();
   }
+
+  /// Plays the ROM another app opened with VIEW, if there is one, in the
+  /// emulator chosen in Settings, as a tap on a library game does.
+  Future<void> playOpened() async {
+    final ({GameEntry? game, String? error}) taken;
+    try {
+      taken = await bridge.takeOpenedRom();
+    } on PlatformException {
+      return;
+    }
+    final opened = taken.game;
+    if (opened == null) {
+      opening.value = false;
+      if (taken.error != null) _showLaunchError(taken.error!);
+      return;
+    }
+    opening.value = true;
+    final err = await play(_withProfile(opened));
+    /* The emulator window opens right after play returns; keep the
+       loading screen until it covers this one. */
+    await Future<void>.delayed(const Duration(seconds: 1));
+    opening.value = false;
+    if (err != null) _showLaunchError(err);
+  }
+
+  void _showLaunchError(String key) =>
+      Get.snackbar('launch_error_title'.tr, key.tr, snackPosition: SnackPosition.BOTTOM);
 
   Future<void> pickFolder() async {
     final picked = await bridge.pickFolder();

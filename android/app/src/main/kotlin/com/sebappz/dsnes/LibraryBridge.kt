@@ -12,6 +12,7 @@ import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.provider.DocumentsContract
+import android.provider.OpenableColumns
 import android.provider.Settings
 import android.util.Log
 import io.flutter.plugin.common.MethodCall
@@ -44,13 +45,15 @@ class LibraryBridge(private val activity: Activity) {
         /** Largest picked cover image read into memory. */
         private const val MAX_IMAGE_BYTES = 20 * 1024 * 1024
         private const val TAG = "DSnesLibrary"
-        private val ROM_EXTENSIONS = setOf("sfc", "smc", "zip")
+        private val ROM_EXTENSIONS = RomFile.EXTENSIONS
         private val IMAGE_EXTENSIONS = setOf("png", "jpg", "jpeg", "webp")
-        private val ROM_IN_ZIP = setOf("sfc", "smc", "swc", "fig")
+        private val ROM_IN_ZIP = RomFile.IN_ZIP
         /** Soft patches RetroArch applies when named like the content. */
         private val PATCH_EXTENSIONS = setOf("ips", "bps", "ups")
         private const val MAX_DEPTH = 3
+        private val NOT_A_ROM = mapOf<String, Any?>("error" to "open_not_rom")
         val RETROARCH_PACKAGES = listOf("com.retroarch", "com.retroarch.aarch64", "com.retroarch.ra32")
+        private const val EXTERNAL_STORAGE_AUTHORITY = "com.android.externalstorage.documents"
         private const val RETRO_ACTIVITY = "com.retroarch.browser.retroactivity.RetroActivityFuture"
     }
 
@@ -58,6 +61,54 @@ class LibraryBridge(private val activity: Activity) {
     private val main = Handler(Looper.getMainLooper())
     private var pendingPick: MethodChannel.Result? = null
     private var pendingImage: MethodChannel.Result? = null
+
+    /** ROM another app asked to open; Dart takes it with `takeOpenedRom`. */
+    @Volatile
+    private var pendingOpen: Uri? = null
+
+    fun openRom(uri: Uri) {
+        pendingOpen = uri
+    }
+
+    /** The same fields a library scan gives for a ROM, for one the library does not list. */
+    private fun describeOpened(uri: Uri): Map<String, Any?> {
+        val name = displayName(uri) ?: return NOT_A_ROM
+        if (!RomFile.isSupportedName(name)) return NOT_A_ROM
+        val ext = RomFile.extension(name)
+        val innerName = if (ext == "zip") zipRomName(uri) ?: return NOT_A_ROM else null
+        val size = try {
+            activity.contentResolver.openFileDescriptor(uri, "r")?.use { it.statSize } ?: 0L
+        } catch (e: Exception) {
+            0L
+        }
+        return mapOf(
+            "name" to name,
+            "ext" to ext,
+            "uri" to uri.toString(),
+            "path" to openedPath(uri),
+            "size" to size,
+            "innerName" to innerName,
+        )
+    }
+
+    /** The file's path, which RetroArch needs: known for a file URI and for a document on the device's storage. */
+    private fun openedPath(uri: Uri): String? = when {
+        uri.scheme == "file" -> uri.path
+        uri.authority == EXTERNAL_STORAGE_AUTHORITY -> try {
+            docIdToPath(DocumentsContract.getDocumentId(uri))
+        } catch (e: IllegalArgumentException) {
+            null
+        }
+        else -> null
+    }
+
+    private fun displayName(uri: Uri): String? {
+        if (uri.scheme == "file") return uri.lastPathSegment
+        return activity.contentResolver
+            .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+            ?.use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getString(0) else null }
+            ?: uri.lastPathSegment
+    }
 
     fun handle(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
@@ -77,6 +128,12 @@ class LibraryBridge(private val activity: Activity) {
                 val uri = call.argument<String>("uri") ?: return result.error("bad_args", null, null)
                 val zip = call.argument<Boolean>("zip") ?: false
                 background(result) { hashRom(Uri.parse(uri), zip) }
+            }
+            "hasOpenedRom" -> result.success(pendingOpen != null)
+            "takeOpenedRom" -> background(result) {
+                val uri = pendingOpen
+                pendingOpen = null
+                uri?.let { describeOpened(it) }
             }
             "retroArchPackages" -> result.success(installedRetroArch())
             "launch" -> {
@@ -381,8 +438,11 @@ class LibraryBridge(private val activity: Activity) {
                     }
                 }
             } else {
-                val name = DocumentsContract.getDocumentId(uri).substringAfterLast('/')
-                    .substringAfterLast(':').ifBlank { "game.sfc" }
+                val name = (if (DocumentsContract.isDocumentUri(activity, uri)) {
+                    DocumentsContract.getDocumentId(uri).substringAfterLast('/').substringAfterLast(':')
+                } else {
+                    displayName(uri).orEmpty()
+                }).ifBlank { "game.sfc" }
                 File(dir, name).also { f ->
                     cr.openInputStream(uri)?.use { input -> f.outputStream().use { input.copyTo(it) } }
                         ?: return "emu_copy_failed"
@@ -403,7 +463,7 @@ class LibraryBridge(private val activity: Activity) {
         if (BottomScreenController.panelOnDefaultDisplay(activity)) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val options = ActivityOptions.makeBasic()
             .setLaunchDisplayId(BottomScreenController.gameDisplayId(activity)).toBundle()
-        main.post { activity.startActivity(intent, options) }
+        main.post { EmulatorActivity.closeRunning { activity.startActivity(intent, options) } }
         return null
     }
 

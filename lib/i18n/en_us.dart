@@ -307,6 +307,8 @@ const Map<String, String> enUS = {
   'play_retroarch': "Open in RetroArch",
   'kofi': "Ko-fi",
   'kofi_tooltip': "Support DSnes on Ko-fi",
+  'loading_game': 'Loading…',
+  'open_not_rom': "This file is not a SNES ROM (.sfc, .smc or a .zip with a ROM inside).",
   'emu_copy_failed': "Could not read the ROM.",
   'emu_load_failed': "bsnes could not open this ROM.",
   'emu_menu_title': "Paused",
