@@ -2,6 +2,7 @@ package com.sebappz.dsnes
 
 import android.content.Context
 import android.graphics.Color
+import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -10,6 +11,7 @@ import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import java.io.File
 import java.text.DateFormat
@@ -17,8 +19,8 @@ import java.util.Date
 
 /**
  * Pause menu of the in-app emulator, opened with L2: continue, save state,
- * load state (4 slots, picked with left / right), restart the game and exit
- * to the library.
+ * load state (4 slots, picked with left / right), restart the game, exit to
+ * the library and quit DSnes, which asks first.
  *
  * Gamepad only: [move] / [changeSlot] / [activate] are called by
  * [EmulatorActivity]. Texts come translated from Dart ([texts], keys
@@ -130,7 +132,7 @@ class EmulatorMenu(
             Action.LOAD to t("emu_menu_load", "Load state"),
             Action.RESET to t("emu_menu_reset", "Restart game"),
             Action.EXIT to t("emu_menu_exit", "Exit to library"),
-            Action.QUIT to t("emu_menu_quit", "Quit"),
+            Action.QUIT to t("emu_menu_quit", "Quit DSnes"),
         )
         actions.forEach { a ->
             val row = TextView(context).apply {
@@ -138,13 +140,13 @@ class EmulatorMenu(
                 textSize = 18f
                 typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
                 val h = dp(18f).toInt()
-                val v = dp(12f).toInt()
+                val v = dp(8f).toInt()
                 setPadding(h, v, h, v)
                 setOnClickListener { index = actions.indexOf(a); activate() }
             }
             rows += row
             card.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = dp(6f).toInt()
+                topMargin = dp(4f).toInt()
             })
         }
 
@@ -156,7 +158,12 @@ class EmulatorMenu(
             setPadding(0, dp(14f).toInt(), 0, 0)
         })
 
-        addView(card, LayoutParams(dp(420f).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+        // Scrolls on a screen too low for every row, such as a phone on its side.
+        val scroll = ScrollView(context).apply {
+            isVerticalScrollBarEnabled = false
+            addView(card)
+        }
+        addView(scroll, LayoutParams(dp(420f).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
 
         confirm = buildConfirm()
         addView(confirm, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -175,13 +182,13 @@ class EmulatorMenu(
             setPadding(p, p, p, p)
         }
         card.addView(TextView(context).apply {
-            text = t("emu_quit_title", "Quit the emulator?")
+            text = t("emu_quit_title", "Quit DSnes?")
             setTextColor(TEXT)
             textSize = 22f
             typeface = Typeface.DEFAULT_BOLD
         })
         card.addView(TextView(context).apply {
-            text = t("emu_quit_message", "The game will be closed and DSnes will exit. Progress not saved in a state is lost.")
+            text = t("emu_quit_message", "Progress since your last save, in the game or in a state, will be lost.")
             setTextColor(MUTED)
             textSize = 16f
             setPadding(0, dp(10f).toInt(), 0, dp(10f).toInt())
@@ -238,6 +245,7 @@ class EmulatorMenu(
         index = 0
         refresh()
         visibility = VISIBLE
+        showSelected()
     }
 
     fun close() {
@@ -252,6 +260,21 @@ class EmulatorMenu(
         }
         index = (index + delta + actions.size) % actions.size
         refresh()
+        showSelected()
+    }
+
+    private fun showSelected() {
+        val row = rows[index]
+        // Once laid out: the menu may have just become visible.
+        post {
+            // The ends bring the title and the hint with them.
+            val card = row.parent as ViewGroup
+            when (index) {
+                0 -> card.requestRectangleOnScreen(Rect(0, 0, card.width, row.bottom))
+                rows.lastIndex -> card.requestRectangleOnScreen(Rect(0, row.top, card.width, card.height))
+                else -> row.requestRectangleOnScreen(Rect(0, 0, row.width, row.height))
+            }
+        }
     }
 
     fun changeSlot(delta: Int) {
