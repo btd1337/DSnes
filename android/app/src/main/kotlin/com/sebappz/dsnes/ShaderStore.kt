@@ -37,10 +37,8 @@ class ShaderStore(private val activity: Activity) {
         private val BUNDLED_PRESETS = listOf(
             Triple("sharp-bilinear", "Sharp bilinear", "pixel-art-scaling/sharp-bilinear.slangp"),
             Triple("zfast-lcd", "zfast LCD", "handheld/zfast-lcd.slangp"),
-            Triple("lcd-grid-v2", "LCD grid v2", "handheld/lcd-grid-v2.slangp"),
             Triple("crt-easymode", "CRT easymode", "crt/crt-easymode.slangp"),
             Triple("zfast-crt", "zfast CRT", "crt/zfast-crt.slangp"),
-            Triple("3ds-lcd-grid-v2", "3DS LCD grid v2", "handheld/3ds-lcd-grid-v2.slangp"),
         )
 
         /** Absolute path of the preset [id], or null when it is empty or gone. */
