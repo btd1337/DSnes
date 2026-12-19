@@ -516,14 +516,28 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
 
     private fun closeMenu() {
         if (!menu.isOpen || stateBusy) return
+        if (menu.cancelConfirm()) return
         menu.close()
         nativePause(false)
+    }
+
+    /**
+     * Closes the game, the bottom screen and the library, which can be in
+     * another task than the game (see LibraryBridge.playInternal).
+     */
+    private fun quitApp() {
+        BottomScreenController.hideAll(this)
+        val tasks = getSystemService(android.app.ActivityManager::class.java).appTasks
+        finishAndRemoveTask()
+        tasks.forEach { it.finishAndRemoveTask() }
     }
 
     private fun onMenuAction(action: EmulatorMenu.Action, slot: Int) {
         when (action) {
             EmulatorMenu.Action.RESUME -> closeMenu()
-            EmulatorMenu.Action.EXIT -> finish()
+            // Not while a state is being saved: closing would cut it short.
+            EmulatorMenu.Action.EXIT -> if (!stateBusy) finish()
+            EmulatorMenu.Action.QUIT -> if (!stateBusy) quitApp()
             EmulatorMenu.Action.RESET -> {
                 if (stateBusy) return
                 stateBusy = true
