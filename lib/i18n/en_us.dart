@@ -589,8 +589,8 @@ const Map<String, String> enUS = {
   'aladdin_red_gems': "Red gems",
   'aladdin_no_red_gems': "No red gems in this stage",
   'aladdin_red_gems_level': "In this level: @n of @total",
-  'gfx_dsnes_title': 'Dsnes (bsnes, built-in)',
-  'gfx_retroarch_title': 'Retroarch',
+  'gfx_dsnes_title': 'DSnes (bsnes, built-in)',
+  'gfx_retroarch_title': 'RetroArch',
   'shaders': 'Shaders',
   'shaders_desc': 'Picture effects (CRT, LCD grid) for the built-in emulator. They are off by default.',
   'shaders_slang_only': 'Slang presets (.slangp) only. GLSL presets (.glslp) are not supported.',
@@ -605,6 +605,6 @@ const Map<String, String> enUS = {
   'shader_import_glslp': 'That folder only has .glslp presets, which are not supported. Use .slangp.',
   'shader_import_big': 'The folder is too big to import.',
   'shader_import_failed': 'Could not import the folder.',
-  'shaders_other': 'Choose another from a file…',
+  'shaders_other': 'Choose another from a folder…',
   'shaders_pick_preset': 'Choose which preset to use',
 };

@@ -47,7 +47,7 @@ class _ShaderSettingsState extends State<ShaderSettings> {
   }
 
   Future<void> _import() async {
-    setState(() => _importing = true);
+    _importing = true;
     try {
       final r = await _bridge.importFolder();
       if (r == null) return;
@@ -79,7 +79,7 @@ class _ShaderSettingsState extends State<ShaderSettings> {
       await _reload();
       _controller.setShaderId(id);
     } finally {
-      if (mounted) setState(() => _importing = false);
+      _importing = false;
     }
   }
 
@@ -147,10 +147,14 @@ class _ShaderSettingsState extends State<ShaderSettings> {
                     child: Text('shaders_other'.tr),
                   ),
                 ],
-                onChanged: _importing || !_catalog.available
+                /* Stays enabled during an import, which ignores the choice: a disabled
+                   list would drop the focus as well. */
+                onChanged: !_catalog.available
                     ? null
-                    : (v) =>
-                          v == _other ? _import() : _controller.setShaderId(v),
+                    : (v) {
+                        if (_importing) return;
+                        v == _other ? _import() : _controller.setShaderId(v);
+                      },
               ),
             ),
           );

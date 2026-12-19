@@ -592,8 +592,8 @@ const Map<String, String> ptBR = {
   'aladdin_red_gems': "Gemas vermelhas",
   'aladdin_no_red_gems': "Esta etapa não tem gemas vermelhas",
   'aladdin_red_gems_level': "Nesta fase: @n de @total",
-  'gfx_dsnes_title': 'Dsnes (bsnes, integrado)',
-  'gfx_retroarch_title': 'Retroarch',
+  'gfx_dsnes_title': 'DSnes (bsnes, integrado)',
+  'gfx_retroarch_title': 'RetroArch',
   'shaders': 'Sombreadores',
   'shaders_desc': 'Efeitos de imagem (CRT, grade de LCD) para o emulador integrado. Por padrão vêm desligados.',
   'shaders_slang_only': 'Só predefinições Slang (.slangp). Predefinições GLSL (.glslp) não são aceitas.',
@@ -608,6 +608,6 @@ const Map<String, String> ptBR = {
   'shader_import_glslp': 'Essa pasta só tem predefinições .glslp, que não são aceitas. Use .slangp.',
   'shader_import_big': 'A pasta é grande demais para importar.',
   'shader_import_failed': 'Não consegui importar a pasta.',
-  'shaders_other': 'Escolher outro via arquivo…',
+  'shaders_other': 'Escolher outro de uma pasta…',
   'shaders_pick_preset': 'Escolha qual predefinição usar',
 };

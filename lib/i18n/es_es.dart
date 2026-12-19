@@ -591,8 +591,8 @@ const Map<String, String> esES = {
   'aladdin_red_gems': "Gemas rojas",
   'aladdin_no_red_gems': "Esta etapa no tiene gemas rojas",
   'aladdin_red_gems_level': "En este nivel: @n de @total",
-  'gfx_dsnes_title': 'Dsnes (bsnes, integrado)',
-  'gfx_retroarch_title': 'Retroarch',
+  'gfx_dsnes_title': 'DSnes (bsnes, integrado)',
+  'gfx_retroarch_title': 'RetroArch',
   'shaders': 'Sombreadores',
   'shaders_desc': 'Efectos de imagen (CRT, rejilla LCD) para el emulador integrado. Vienen desactivados.',
   'shaders_slang_only': 'Solo preajustes Slang (.slangp). Los preajustes GLSL (.glslp) no se admiten.',
@@ -607,6 +607,6 @@ const Map<String, String> esES = {
   'shader_import_glslp': 'Esa carpeta solo tiene preajustes .glslp, que no se admiten. Usa .slangp.',
   'shader_import_big': 'La carpeta es demasiado grande para importar.',
   'shader_import_failed': 'No se pudo importar la carpeta.',
-  'shaders_other': 'Elegir otro desde un archivo…',
+  'shaders_other': 'Elegir otro desde una carpeta…',
   'shaders_pick_preset': 'Elige qué preajuste usar',
 };

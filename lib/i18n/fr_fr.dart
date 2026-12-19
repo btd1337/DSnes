@@ -593,8 +593,8 @@ const Map<String, String> frFR = {
   'aladdin_red_gems': "Gemmes rouges",
   'aladdin_no_red_gems': "Pas de gemme rouge dans cette étape",
   'aladdin_red_gems_level': "Dans ce niveau : @n sur @total",
-  'gfx_dsnes_title': 'Dsnes (bsnes, intégré)',
-  'gfx_retroarch_title': 'Retroarch',
+  'gfx_dsnes_title': 'DSnes (bsnes, intégré)',
+  'gfx_retroarch_title': 'RetroArch',
   'shaders': 'Shaders',
   'shaders_desc': 'Effets d\'image (CRT, grille LCD) pour l\'émulateur intégré. Désactivés par défaut.',
   'shaders_slang_only': 'Préréglages Slang (.slangp) uniquement. Les préréglages GLSL (.glslp) ne sont pas pris en charge.',
@@ -609,6 +609,6 @@ const Map<String, String> frFR = {
   'shader_import_glslp': 'Ce dossier n\'a que des préréglages .glslp, non pris en charge. Utilisez .slangp.',
   'shader_import_big': 'Le dossier est trop gros pour être importé.',
   'shader_import_failed': 'Impossible d\'importer le dossier.',
-  'shaders_other': 'Choisir un autre depuis un fichier…',
+  'shaders_other': 'Choisir un autre depuis un dossier…',
   'shaders_pick_preset': 'Choisissez le préréglage à utiliser',
 };
