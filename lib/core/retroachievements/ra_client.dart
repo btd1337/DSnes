@@ -122,6 +122,11 @@ class RaClient {
     return null;
   }
 
+  /// True when the game exists on the site but not this ROM: the hash of the ROM is known, none of
+  /// the supported hashes is it, and the game was found by name only. An unknown hash proves nothing.
+  static bool isUnsupportedVersion(String? md5, RaGameListEntry? byHash, RaGameListEntry? byName) =>
+      md5 != null && md5.isNotEmpty && byHash == null && byName != null;
+
   /// RetroAchievements game for a ROM name from GET_STATUS ("Donkey Kong
   /// Country 2 - Diddy's Kong Quest (USA) (En,Fr)" matches "Donkey Kong
   /// Country 2: Diddy's Kong Quest"). Hacks, homebrew and subsets ("~Hack~",

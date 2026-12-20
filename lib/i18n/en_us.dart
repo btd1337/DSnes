@@ -379,6 +379,9 @@ const Map<String, String> enUS = {
   'ra_waiting_game': 'Start a game in RetroArch to see its achievements.',
   'ra_no_game':
       'This game has no RetroAchievements set, or its name was not recognised.',
+  'ra_unsupported_title': "No achievements for this version",
+  'ra_unsupported_body':
+      "This version of the ROM is not supported by RetroAchievements yet, so the achievements listed on the site cannot be earned here. This usually happens with a ROM from another region or revision.",
   'ra_password_optional': "Password (optional)",
   'ra_password_help': "Enter it so DSnes can unlock achievements. It is not saved.",
   'ra_unlock_on': "DSnes achievements are on.",

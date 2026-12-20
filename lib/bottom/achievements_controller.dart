@@ -58,6 +58,10 @@ class AchievementsController extends GetxService {
   final error = RxnString();
   final lastUpdate = Rxn<DateTime>();
 
+  /// The running game is on the site, but this version of the ROM is not one it supports: the list
+  /// is the site's, and its achievements cannot be earned with this ROM.
+  final unsupportedVersion = false.obs;
+
   Timer? _timer;
   String? _gameName;
   int? _gameId;
@@ -127,6 +131,7 @@ class AchievementsController extends GetxService {
     _gameName = name;
     _gameId = null;
     matchedBy.value = null;
+    unsupportedVersion.value = false;
     progress.value = null;
     error.value = null;
     if (name != null && enabled) refresh();
@@ -136,6 +141,7 @@ class AchievementsController extends GetxService {
   void _schedule() {
     _timer?.cancel();
     if (!enabled || _gameName == null || tab.value != BottomTab.achievements) return;
+    if (unsupportedVersion.value) return;
     _timer = Timer.periodic(awardedByDsnes ? _refreshAwarding : _refresh, (_) => refresh());
   }
 
@@ -154,6 +160,8 @@ class AchievementsController extends GetxService {
   Future<void> refresh() async {
     final name = _gameName;
     if (!enabled || name == null || loading.value) return;
+    /* Nothing of this list can be earned, and it does not change with the game: read once. */
+    if (unsupportedVersion.value && progress.value != null) return;
     loading.value = true;
     try {
       final client = _clientFor(engine.config.value);
@@ -166,6 +174,7 @@ class AchievementsController extends GetxService {
       progress.value = await client.gameProgress(_gameId!);
       lastUpdate.value = DateTime.now();
       error.value = null;
+      if (unsupportedVersion.value) _schedule();
     } on RaException catch (e) {
       error.value = e.error.key;
     } finally {
@@ -187,6 +196,7 @@ class AchievementsController extends GetxService {
     }
     final byName = RaClient.matchGame(romName, games);
     matchedBy.value = byName == null ? null : 'name';
+    unsupportedVersion.value = RaClient.isUnsupportedVersion(md5, byHash, byName);
     return byName?.id;
   }
 

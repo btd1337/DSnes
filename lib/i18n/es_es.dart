@@ -380,6 +380,9 @@ const Map<String, String> esES = {
   'ra_waiting_game': 'Inicia un juego en RetroArch para ver sus logros.',
   'ra_no_game':
       'Este juego no tiene logros en RetroAchievements o no se reconoció su nombre.',
+  'ra_unsupported_title': "Sin logros para esta versión",
+  'ra_unsupported_body':
+      "Esta versión de la ROM aún no es compatible con RetroAchievements, así que los logros del sitio no se pueden conseguir aquí. Suele pasar con ROMs de otra región o revisión.",
   'ra_password_optional': "Contraseña (opcional)",
   'ra_password_help': "Introdúcela para que DSnes pueda desbloquear logros. No se guarda.",
   'ra_unlock_on': "Logros de DSnes activados.",

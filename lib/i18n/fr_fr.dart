@@ -382,6 +382,9 @@ const Map<String, String> frFR = {
   'ra_waiting_game': 'Lancez un jeu dans RetroArch pour voir ses succès.',
   'ra_no_game':
       'Ce jeu n\'a pas de succès sur RetroAchievements, ou son nom n\'a pas été reconnu.',
+  'ra_unsupported_title': "Pas de succès pour cette version",
+  'ra_unsupported_body':
+      "Cette version de la ROM n'est pas encore prise en charge par RetroAchievements : les succès du site ne peuvent pas être obtenus ici. C'est fréquent avec une ROM d'une autre région ou révision.",
   'ra_password_optional': "Mot de passe (facultatif)",
   'ra_password_help': "Saisis-le pour que DSnes puisse débloquer des succès. Il n'est pas enregistré.",
   'ra_unlock_on': "Succès DSnes activés.",

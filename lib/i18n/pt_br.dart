@@ -381,6 +381,9 @@ const Map<String, String> ptBR = {
   'ra_waiting_game': 'Inicie um jogo no RetroArch para ver as conquistas dele.',
   'ra_no_game':
       'Este jogo não tem conquistas no RetroAchievements, ou o nome dele não foi reconhecido.',
+  'ra_unsupported_title': "Sem conquistas para esta versão",
+  'ra_unsupported_body':
+      "Esta versão da ROM ainda não é suportada pelo RetroAchievements, então as conquistas do site não podem ser ganhas aqui. Isso costuma acontecer com ROMs de outra região ou revisão.",
   'ra_password_optional': "Senha (opcional)",
   'ra_password_help': "Informe para o DSnes poder desbloquear conquistas. Não é guardada.",
   'ra_unlock_on': "Conquistas do DSnes ativadas.",
