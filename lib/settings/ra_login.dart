@@ -69,6 +69,16 @@ class RaAccountCard extends GetView<SettingsController> {
                       color: Snes.muted,
                       text: 'ra_points_softcore'.trParams({'points': '${profile.softcorePoints}'})),
                 ]),
+                const SizedBox(height: 8),
+                Obx(() {
+                  final error = controller.raEmulatorError.value;
+                  final on = controller.raEmulatorLoggedIn.value;
+                  return Text(
+                    (error ?? (on ? 'ra_unlock_on' : 'ra_unlock_off_hint')).tr,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: error != null ? Snes.red : Snes.muted),
+                  );
+                }),
                 const SizedBox(height: 12),
                 Wrap(spacing: 10, runSpacing: 8, children: [
                   FilledButton.tonalIcon(
@@ -162,7 +172,7 @@ class RaLoginForm extends GetView<SettingsController> {
                   autocorrect: false,
                   textInputAction: TextInputAction.next,
                   decoration: InputDecoration(
-                    labelText: 'ra_username'.tr,
+                    labelText: '* ${'ra_username'.tr}',
                     prefixIcon:
                         narrow ? null : const Icon(Icons.person_rounded),
                     border: const OutlineInputBorder(),
@@ -174,9 +184,9 @@ class RaLoginForm extends GetView<SettingsController> {
                       autocorrect: false,
                       enableSuggestions: false,
                       obscureText: !controller.raKeyVisible.value,
-                      onSubmitted: (_) => controller.saveRetroAchievements(),
+                      textInputAction: TextInputAction.next,
                       decoration: InputDecoration(
-                        labelText: 'ra_api_key'.tr,
+                        labelText: '* ${'ra_api_key'.tr}',
                         helperText: 'ra_api_key_help'.tr,
                         helperMaxLines: 3,
                         prefixIcon:
@@ -199,6 +209,32 @@ class RaLoginForm extends GetView<SettingsController> {
                                 : Icons.visibility),
                           ),
                         ]),
+                      ),
+                    )),
+                const SizedBox(height: 12),
+                Obx(() => TextField(
+                      controller: controller.raPasswordCtrl,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      obscureText: !controller.raPasswordVisible.value,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => controller.saveRetroAchievements(),
+                      decoration: InputDecoration(
+                        labelText: 'ra_password_optional'.tr,
+                        helperText: 'ra_password_help'.tr,
+                        helperMaxLines: 3,
+                        prefixIcon: narrow
+                            ? null
+                            : const Icon(Icons.lock_outline_rounded),
+                        border: const OutlineInputBorder(),
+                        suffixIcon: IconButton(
+                          tooltip: 'ra_emu_show_password'.tr,
+                          visualDensity: narrow ? compact : null,
+                          onPressed: () => controller.raPasswordVisible.toggle(),
+                          icon: Icon(controller.raPasswordVisible.value
+                              ? Icons.visibility_off
+                              : Icons.visibility),
+                        ),
                       ),
                     )),
               ]);

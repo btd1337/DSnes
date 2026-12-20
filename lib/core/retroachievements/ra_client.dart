@@ -28,8 +28,9 @@ typedef RaHttpGet = Future<(int, String)> Function(Uri url);
 /// Read-only RetroAchievements Web API client. The web API key (`y`) is
 /// the user's own, from retroachievements.org settings; it is never logged.
 ///
-/// It does not unlock anything: RetroArch, logged in to the same account,
-/// awards achievements while the game runs. DSnes only shows progress.
+/// It does not unlock anything: achievements are awarded by RetroArch or by
+/// the built-in emulator, each logged in to the account. This client only
+/// reads progress.
 class RaClient {
   RaClient({required this.user, required this.apiKey, RaHttpGet? get})
       : _get = get ?? _httpGet;
