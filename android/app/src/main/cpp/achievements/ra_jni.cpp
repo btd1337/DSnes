@@ -186,6 +186,11 @@ JNIEXPORT void JNICALL Java_com_sebappz_dsnes_RaNative_nativeHttpResponse(JNIEnv
   dsnes_ra::RaSession::httpResponse((int64_t)requestId, (int)status, bytes.data(), bytes.size());
 }
 
+JNIEXPORT jstring JNICALL Java_com_sebappz_dsnes_RaNative_nativeUserAgentClause(JNIEnv* env,
+                                                                                jclass) {
+  return JavaText::make(env, dsnes_ra::RaSession::userAgentClause());
+}
+
 JNIEXPORT void JNICALL Java_com_sebappz_dsnes_RaNative_nativeSetEnabled(JNIEnv*, jclass,
                                                                         jboolean enabled) {
   dsnes_ra::RaSession::setEnabled(enabled == JNI_TRUE);

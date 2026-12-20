@@ -23,7 +23,10 @@ object RaNative {
     /* The token must be dropped even when no screen listens, so the store is bound once from the application. */
     fun attach(context: Context): RaAccount =
         account ?: synchronized(this) {
-            account ?: RaAccount(SecretStore(context.applicationContext)).also { account = it }
+            account ?: RaAccount(SecretStore(context.applicationContext)).also {
+                account = it
+                RaUserAgent.init(context.applicationContext)
+            }
         }
 
     @JvmStatic external fun nativeLogin(user: String, password: String)
@@ -31,6 +34,7 @@ object RaNative {
     @JvmStatic external fun nativeLogout()
     @JvmStatic external fun nativeHttpResponse(requestId: Long, status: Int, body: ByteArray)
     @JvmStatic external fun nativeSetEnabled(enabled: Boolean)
+    @JvmStatic external fun nativeUserAgentClause(): String
 
     @JvmStatic
     fun httpRequest(requestId: Long, url: String, postData: String?, contentType: String?) {

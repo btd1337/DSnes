@@ -18,6 +18,10 @@ class RaSession {
   static void httpResponse(int64_t requestId, int status, const uint8_t* body, size_t length);
   static void setEnabled(bool enabled);
 
+  /* The "rcheevos/<version>" part of the User-Agent, which the server needs to recognise the
+     client library; the app puts its own name and version in front of it. */
+  static std::string userAgentClause();
+
   static void loadGame(const std::string& romPath);
   static void afterFrame();
   static void idle();

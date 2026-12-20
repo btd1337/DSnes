@@ -242,6 +242,12 @@ void RaSession::httpResponse(int64_t requestId, int status, const uint8_t* body,
 
 void RaSession::setEnabled(bool enabled) { g_enabled = enabled; }
 
+std::string RaSession::userAgentClause() {
+  char clause[64];
+  rc_client_get_user_agent_clause(g_client.load(std::memory_order_acquire), clause, sizeof clause);
+  return clause;
+}
+
 void RaSession::loadGame(const std::string& romPath) {
   if (!g_enabled) return;
   {

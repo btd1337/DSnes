@@ -14,6 +14,7 @@ void RaSession::loginWithToken(const std::string&, const std::string&) {
 void RaSession::logout() {}
 void RaSession::httpResponse(int64_t, int, const uint8_t*, size_t) {}
 void RaSession::setEnabled(bool) {}
+std::string RaSession::userAgentClause() { return ""; }
 void RaSession::loadGame(const std::string&) {}
 void RaSession::afterFrame() {}
 void RaSession::idle() {}

@@ -51,6 +51,7 @@ object RaHttpClient {
             connection.connectTimeout = TIMEOUT_MS
             connection.readTimeout = TIMEOUT_MS
             connection.instanceFollowRedirects = false
+            connection.setRequestProperty("User-Agent", RaUserAgent.value)
             if (postData != null) {
                 connection.requestMethod = "POST"
                 connection.doOutput = true
