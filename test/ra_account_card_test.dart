@@ -98,6 +98,24 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('the log out button appears with the login and brings the warning back', (
+    tester,
+  ) async {
+    final (c, channel) = await open(tester);
+    expect(find.text('ra_emu_log_out'.tr), findsNothing);
+    channel.loggedIn = true;
+    await c.refreshEmulatorLogin();
+    await tester.pump();
+    expect(find.text('ra_emu_log_out'.tr), findsOneWidget);
+    await tester.tap(find.text('ra_emu_log_out'.tr));
+    await tester.pump();
+    await tester.pump();
+    expect(channel.loggedIn, isFalse);
+    expect(find.text('ra_login_pending_tag'.tr), findsOneWidget);
+    expect(find.text('ra_emu_log_out'.tr), findsNothing);
+    await close(tester);
+  });
+
   testWidgets('before the first answer there is no warning', (tester) async {
     addTearDown(Get.reset);
     messenger.setMockMethodCallHandler(

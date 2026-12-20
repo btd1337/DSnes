@@ -364,6 +364,7 @@ const Map<String, String> enUS = {
       "Used to show your achievement progress. It is stored only on this device.",
   'ra_show_key': 'Show or hide the key',
   'ra_save_verify': 'Save and verify',
+  'ra_emu_log_out': "Log out",
   'ra_remove': 'Remove account',
   'ra_checking': 'Checking…',
   'ra_connected': 'Connected as @user · @points points',

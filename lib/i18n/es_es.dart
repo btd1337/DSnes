@@ -365,6 +365,7 @@ const Map<String, String> esES = {
       "Se usa para mostrar tu progreso de logros. Solo se guarda en este dispositivo.",
   'ra_show_key': 'Mostrar u ocultar la clave',
   'ra_save_verify': 'Guardar y verificar',
+  'ra_emu_log_out': "Cerrar sesión",
   'ra_remove': 'Quitar cuenta',
   'ra_checking': 'Verificando…',
   'ra_connected': 'Conectado como @user · @points puntos',

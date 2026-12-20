@@ -12,6 +12,13 @@ const _raSite = 'https://retroachievements.org';
 Future<void> _open(String url) =>
     launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
 
+/* The three actions of the card share one row: less padding than the default buttons, which
+   leave room for two at most on a narrow card. */
+final _compactButton = ButtonStyle(
+  visualDensity: VisualDensity.compact,
+  padding: WidgetStateProperty.all(const EdgeInsets.symmetric(horizontal: 10)),
+);
+
 /// Connected account: avatar, user, points, profile link, sign out.
 class RaAccountCard extends GetView<SettingsController> {
   const RaAccountCard({super.key, required this.profile});
@@ -82,13 +89,22 @@ class RaAccountCard extends GetView<SettingsController> {
                     );
                   }),
                   const SizedBox(height: 8),
-                  Wrap(spacing: 10, runSpacing: 8, children: [
+                  Wrap(spacing: 4, runSpacing: 4, children: [
                     FilledButton.tonalIcon(
+                      style: _compactButton,
                       onPressed: () => _open('$_raSite/user/${Uri.encodeComponent(profile.user)}'),
                       icon: const Icon(Icons.open_in_new_rounded, size: 18),
                       label: Text('ra_view_profile'.tr),
                     ),
+                    if (controller.emulatorLogin.status.value.loggedIn)
+                      TextButton.icon(
+                        style: _compactButton,
+                        onPressed: controller.emulatorLogin.logout,
+                        icon: const Icon(Icons.lock_open_rounded, size: 18),
+                        label: Text('ra_emu_log_out'.tr),
+                      ),
                     TextButton.icon(
+                      style: _compactButton,
                       onPressed: controller.clearRetroAchievements,
                       icon: const Icon(Icons.logout_rounded, size: 18),
                       label: Text('ra_remove'.tr),

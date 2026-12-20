@@ -367,6 +367,7 @@ const Map<String, String> frFR = {
       "Sert à afficher ta progression de succès. Elle n'est enregistrée que sur cet appareil.",
   'ra_show_key': 'Afficher ou masquer la clé',
   'ra_save_verify': 'Enregistrer et vérifier',
+  'ra_emu_log_out': "Se déconnecter",
   'ra_remove': 'Retirer le compte',
   'ra_checking': 'Vérification…',
   'ra_connected': 'Connecté en tant que @user · @points points',

@@ -366,6 +366,7 @@ const Map<String, String> ptBR = {
       "Usada para mostrar seu progresso de conquistas. Fica salva só neste aparelho.",
   'ra_show_key': 'Mostrar ou ocultar a chave',
   'ra_save_verify': 'Salvar e verificar',
+  'ra_emu_log_out': "Deslogar",
   'ra_remove': 'Remover conta',
   'ra_checking': 'Verificando…',
   'ra_connected': 'Conectado como @user · @points pontos',
