@@ -66,6 +66,8 @@ struct Egl {
   EGLDisplay display = EGL_NO_DISPLAY;
   EGLContext context = EGL_NO_CONTEXT;
   EGLSurface surface = EGL_NO_SURFACE;
+  /* GLSL ES version that matches the context: presets that use arrays of arrays need 310. */
+  uint16_t glslVersion = 300;
 
   bool init(ANativeWindow* window) {
     display = eglGetDisplay(EGL_DEFAULT_DISPLAY);
@@ -78,8 +80,15 @@ struct Egl {
     EGLConfig config;
     EGLint count = 0;
     if (!eglChooseConfig(display, configAttrs, &config, 1, &count) || count < 1) return false;
-    const EGLint contextAttrs[] = {EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE};
-    context = eglCreateContext(display, config, EGL_NO_CONTEXT, contextAttrs);
+    const EGLint contextAttrs32[] = {EGL_CONTEXT_CLIENT_VERSION, 3, EGL_CONTEXT_MINOR_VERSION, 2,
+                                     EGL_NONE};
+    context = eglCreateContext(display, config, EGL_NO_CONTEXT, contextAttrs32);
+    if (context != EGL_NO_CONTEXT) {
+      glslVersion = 320;
+    } else {
+      const EGLint contextAttrs30[] = {EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE};
+      context = eglCreateContext(display, config, EGL_NO_CONTEXT, contextAttrs30);
+    }
     if (context == EGL_NO_CONTEXT) return false;
     surface = eglCreateWindowSurface(display, config, window, nullptr);
     if (surface == EGL_NO_SURFACE) return false;
@@ -181,6 +190,9 @@ class BufferTextures {
 class Renderer {
  public:
   ~Renderer() { release(); }
+
+  /// GLSL ES version of the context the chains are built in; set before the first preset.
+  void setGlslVersion(uint16_t version) { glslVersion_ = version; }
 
   /// Builds the filter chain for `preset` ("" = none, the picture is just scaled).
   void setPreset(const std::string& preset) {
@@ -296,7 +308,7 @@ class Renderer {
     if (failed("preset_create", g_lib.preset_create(preset.c_str(), &handle))) return nullptr;
     filter_chain_gl_opt_t options = {};
     options.version = LIBRASHADER_CURRENT_VERSION;
-    options.glsl_version = 300;    // GLSL ES 3.00; the runtime adapts to the context
+    options.glsl_version = glslVersion_;
     options.disable_cache = true;  // the shader cache needs desktop GL (DSA)
     libra_gl_filter_chain_t chain = nullptr;
     if (failed("filter_chain_create",
@@ -345,6 +357,7 @@ class Renderer {
 
   libra_gl_filter_chain_t chain_ = nullptr;
   size_t frameCount_ = 0;
+  uint16_t glslVersion_ = 300;
   GLuint srcTex_ = 0, outTex_ = 0, srcFbo_ = 0, outFbo_ = 0;
   unsigned srcW_ = 0, srcH_ = 0, outW_ = 0, outH_ = 0;
   BufferTextures buffers_;
@@ -446,6 +459,7 @@ class Output {
     ready->set_value(true);
 
     Renderer renderer;
+    renderer.setGlslVersion(egl.glslVersion);
     std::vector<uint32_t> picture;  // the last top-screen picture, kept for redraws
     unsigned pictureW = 0, pictureH = 0;
     AHardwareBuffer* frame = nullptr;  // a bottom-screen frame not drawn yet

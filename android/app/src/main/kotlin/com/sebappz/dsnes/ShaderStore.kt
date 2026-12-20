@@ -33,12 +33,20 @@ class ShaderStore(private val activity: Activity) {
         private const val MAX_DEPTH = 10
         private const val MAX_PRESETS = 300
 
-        /** Bundled presets in display order: id, name, path inside assets/shaders. */
+        /** Bundled presets: id, name, path inside assets/shaders. The list is shown sorted by name. */
         private val BUNDLED_PRESETS = listOf(
             Triple("sharp-bilinear", "Sharp bilinear", "pixel-art-scaling/sharp-bilinear.slangp"),
             Triple("zfast-lcd", "zfast LCD", "handheld/zfast-lcd.slangp"),
             Triple("crt-easymode", "CRT easymode", "crt/crt-easymode.slangp"),
             Triple("zfast-crt", "zfast CRT", "crt/zfast-crt.slangp"),
+            Triple("4xbrz", "4xBRZ", "edge-smoothing/xbrz/4xbrz-linear.slangp"),
+            Triple("pixel-aa", "Pixel AA", "pixel-art-scaling/pixel_aa.slangp"),
+            Triple("scalefx", "ScaleFX", "edge-smoothing/scalefx/scalefx.slangp"),
+            Triple("smaa-bicubic", "SMAA + bicubic", "anti-aliasing/smaa-bicubic-sharp.slangp"),
+            Triple("dot", "Dot", "handheld/dot.slangp"),
+            Triple("authentic-gbc", "Authentic GBC", "handheld/authentic_gbc_fast.slangp"),
+            Triple("crt-beans", "CRT beans", "crt/crt-beans-fast.slangp"),
+            Triple("crt-nobody", "CRT nobody", "crt/crt-nobody.slangp"),
         )
 
         /** Absolute path of the preset [id], or null when it is empty or gone. */
