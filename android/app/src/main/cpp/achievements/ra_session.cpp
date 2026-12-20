@@ -136,11 +136,16 @@ void onGameLoaded(int result, const char* errorMessage, rc_client_t* client, voi
   RaBridge::notifyEvent(2, game->title, "", 0, game->badge_url ? game->badge_url : "");
 }
 
+/* The server adds notices to a game's set as achievements with these ids ("Unsupported Game
+   Version", "Unknown Emulator"). They trigger at once and award nothing, so they are not shown as
+   an unlock; the achievements tab explains an unsupported version. */
+constexpr uint32_t kFirstNoticeAchievementId = 101000001;
+
 void onEvent(const rc_client_event_t* event, rc_client_t*) {
   switch (event->type) {
     case RC_CLIENT_EVENT_ACHIEVEMENT_TRIGGERED: {
       const rc_client_achievement_t* a = event->achievement;
-      if (!a) return;
+      if (!a || a->id >= kFirstNoticeAchievementId) return;
       RaBridge::notifyEvent(1, a->title ? a->title : "", a->description ? a->description : "",
                             (int)a->points, a->badge_url ? a->badge_url : "");
       break;
