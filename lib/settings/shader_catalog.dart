@@ -23,9 +23,26 @@ class ShaderEntry {
 class ShaderCatalog {
   const ShaderCatalog({this.available = false, this.items = const []});
 
+  /// The presets come back from the engine side in any order; the list is shown by name.
+  factory ShaderCatalog.fromMap(Map m) {
+    final items = (m['items'] as List? ?? const [])
+        .map((e) => ShaderEntry.fromMap(e as Map))
+        .toList()
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    return ShaderCatalog(available: m['available'] as bool? ?? false, items: items);
+  }
+
+  static const _defaultId = 'bundled/sharp-bilinear';
+
   /// False when the app has no shader runtime (librashader) for this device.
   final bool available;
   final List<ShaderEntry> items;
+
+  /* Sorting the list by name must not change what turning shaders on picks first. */
+  String? get defaultId {
+    if (items.isEmpty) return null;
+    return items.any((e) => e.id == _defaultId) ? _defaultId : items.first.id;
+  }
 }
 
 /// Result of loading a folder: the [presets] found in it (ids), or an [error] translation key.
@@ -44,13 +61,7 @@ class ShaderCatalogBridge {
     try {
       final m = await _channel.invokeMapMethod<String, dynamic>('list');
       if (m == null) return const ShaderCatalog();
-      final items = (m['items'] as List? ?? const [])
-          .map((e) => ShaderEntry.fromMap(e as Map))
-          .toList();
-      return ShaderCatalog(
-        available: m['available'] as bool? ?? false,
-        items: items,
-      );
+      return ShaderCatalog.fromMap(m);
     } on MissingPluginException {
       return const ShaderCatalog();
     } on PlatformException {

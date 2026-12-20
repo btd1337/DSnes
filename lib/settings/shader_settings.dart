@@ -38,7 +38,7 @@ class _ShaderSettingsState extends State<ShaderSettings> {
 
   /* Turning shaders on with nothing chosen would do nothing: start with the first of the list. */
   void _enable(bool on) {
-    final first = _catalog.items.isEmpty ? null : _catalog.items.first.id;
+    final first = _catalog.defaultId;
     if (on && _controller.config.shaderId == null && first != null) {
       _controller.setShaderId(first);
     } else {
