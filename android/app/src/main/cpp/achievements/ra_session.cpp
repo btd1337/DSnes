@@ -6,8 +6,10 @@
 #include <cstdio>
 #include <map>
 #include <mutex>
+#include <optional>
 
 #include "ra_bridge.h"
+#include "ra_load_gate.h"
 #include "ra_memory_map.h"
 #include "ra_wipe.h"
 #include "rc_api_request.h"
@@ -39,11 +41,9 @@ std::mutex g_mutex;
 std::atomic<rc_client_t*> g_client{nullptr};
 std::map<int64_t, PendingRequest> g_pending;
 int64_t g_nextRequestId = 1;
-std::string g_gamePath;
-bool g_gameRequested = false;
-/* Guarded by g_mutex with g_gameRequested: both move together, so a login finishing on another
-   thread can never start the identification twice. */
-bool g_loadStarted = false;
+/* Has its own lock: a login finishing on another thread can never start the identification
+   twice, and a failed attempt can be tried again at the next login. */
+RaLoadGate g_loadGate;
 
 std::atomic<bool> g_enabled{true};
 std::atomic<bool> g_loggedIn{false};
@@ -119,8 +119,15 @@ void finishLogin(int result, bool withToken) {
 void onPasswordLogin(int result, const char*, rc_client_t*, void*) { finishLogin(result, false); }
 void onTokenLogin(int result, const char*, rc_client_t*, void*) { finishLogin(result, true); }
 
-void onGameLoaded(int result, const char* errorMessage, rc_client_t* client, void*) {
+/* The generation of the attempt travels as the callback's data. */
+void* generationData(uint64_t generation) { return reinterpret_cast<void*>(static_cast<uintptr_t>(generation)); }
+
+void onGameLoaded(int result, const char* errorMessage, rc_client_t* client, void* data) {
   if (result != RC_OK) {
+    /* A sign-in that failed at the start leaves the load without a login; the next sign-in must
+       be able to start it. Not retried here: the login callback does it, and retrying from this
+       callback would loop for as long as the login keeps failing. */
+    if (result == RC_LOGIN_REQUIRED) g_loadGate.loginWasMissing(reinterpret_cast<uintptr_t>(data));
     RaBridge::notifyEvent(3, "", "ra_warn_server", 0, "");
     return;
   }
@@ -180,21 +187,19 @@ bool readRom(const std::string& path, std::vector<uint8_t>* out) {
 /* Starts the identification once both the game and a login (finished or underway) exist; the
    login callback calls it too, so the order of the two does not matter. */
 void tryStartLoad() {
-  std::string path;
   rc_client_t* client = g_client.load(std::memory_order_acquire);
-  {
-    std::lock_guard<std::mutex> lock(g_mutex);
-    if (!g_gameRequested || !client || g_loadStarted) return;
-    g_loadStarted = true;
-    path = g_gamePath;
-  }
+  if (!client) return;
+  const std::optional<RaLoadGate::Ticket> ticket = g_loadGate.begin();
+  if (!ticket) return;
   std::vector<uint8_t> rom;
-  if (!readRom(path, &rom)) {
+  if (!readRom(ticket->path, &rom)) {
     RaBridge::notifyEvent(3, "", "ra_warn_rom", 0, "");
+    g_loadGate.loginWasMissing(ticket->generation);
     return;
   }
-  rc_client_begin_identify_and_load_game(client, RC_CONSOLE_SUPER_NINTENDO, path.c_str(),
-                                         rom.data(), rom.size(), onGameLoaded, nullptr);
+  rc_client_begin_identify_and_load_game(client, RC_CONSOLE_SUPER_NINTENDO, ticket->path.c_str(),
+                                         rom.data(), rom.size(), onGameLoaded,
+                                         generationData(ticket->generation));
 }
 
 }  // namespace
@@ -215,9 +220,11 @@ void RaSession::loginWithToken(const std::string& user, const std::string& token
 void RaSession::logout() {
   rc_client_t* client = g_client.load(std::memory_order_acquire);
   if (!client) return;
-  rc_client_logout(client);
   g_loggedIn = false;
   g_loginPending = false;
+  /* rc_client_logout unloads the game; the same game loads again at the next sign-in. */
+  g_loadGate.restart();
+  rc_client_logout(client);
 }
 
 void RaSession::httpResponse(int64_t requestId, int status, const uint8_t* body, size_t length) {
@@ -250,12 +257,7 @@ std::string RaSession::userAgentClause() {
 
 void RaSession::loadGame(const std::string& romPath) {
   if (!g_enabled) return;
-  {
-    std::lock_guard<std::mutex> lock(g_mutex);
-    g_gamePath = romPath;
-    g_loadStarted = false;
-    g_gameRequested = true;
-  }
+  g_loadGate.request(romPath);
   g_memoryValid.store(true, std::memory_order_release);
   /* Without a login nothing runs; a login that starts later still triggers the load. */
   if (g_loggedIn || g_loginPending) tryStartLoad();
@@ -284,11 +286,7 @@ void RaSession::reset() {
 
 void RaSession::unloadGame() {
   g_memoryValid.store(false, std::memory_order_release);
-  {
-    std::lock_guard<std::mutex> lock(g_mutex);
-    g_gameRequested = false;
-    g_loadStarted = false;
-  }
+  g_loadGate.release();
   rc_client_t* client = g_client.load(std::memory_order_acquire);
   if (client) rc_client_unload_game(client);
 }
