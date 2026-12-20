@@ -21,83 +21,86 @@ class RaAccountCard extends GetView<SettingsController> {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final pic = profile.userPic;
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: Snes.panel(color: Snes.surface, border: Snes.green),
-      child: Row(
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: SizedBox.square(
-              dimension: 72,
-              child: pic == null
-                  ? ColoredBox(
-                      color: Snes.surfaceHigh,
-                      child: Icon(Icons.person_rounded, size: 40, color: Snes.muted))
-                  : Image.network(
-                      pic.startsWith('http') ? pic : 'https://media.retroachievements.org$pic',
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => ColoredBox(
-                          color: Snes.surfaceHigh,
-                          child: Icon(Icons.person_rounded, size: 40, color: Snes.muted)),
+    return Obx(() {
+      final pending = controller.emulatorLogin.loginPending;
+      return Container(
+        padding: const EdgeInsets.all(18),
+        decoration: Snes.panel(color: Snes.surface, border: pending ? Snes.yellow : Snes.green),
+        child: Row(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: SizedBox.square(
+                dimension: 72,
+                child: pic == null
+                    ? ColoredBox(
+                        color: Snes.surfaceHigh,
+                        child: Icon(Icons.person_rounded, size: 40, color: Snes.muted))
+                    : Image.network(
+                        pic.startsWith('http') ? pic : 'https://media.retroachievements.org$pic',
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => ColoredBox(
+                            color: Snes.surfaceHigh,
+                            child: Icon(Icons.person_rounded, size: 40, color: Snes.muted)),
+                      ),
+              ),
+            ),
+            const SizedBox(width: 18),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(children: [
+                    Flexible(
+                      child: Text(profile.user,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: t.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
                     ),
+                    const SizedBox(width: 10),
+                    if (pending) InfoTag('ra_login_pending_tag'.tr, Snes.yellow),
+                  ]),
+                  const SizedBox(height: 6),
+                  Wrap(spacing: 16, runSpacing: 4, children: [
+                    _Points(
+                        icon: Icons.emoji_events_rounded,
+                        color: Snes.yellow,
+                        text: 'ra_points_hardcore'.trParams({'points': '${profile.totalPoints}'})),
+                    _Points(
+                        icon: Icons.emoji_events_outlined,
+                        color: Snes.muted,
+                        text: 'ra_points_softcore'.trParams({'points': '${profile.softcorePoints}'})),
+                  ]),
+                  const SizedBox(height: 8),
+                  Obx(() {
+                    final error = controller.raEmulatorError.value;
+                    if (error == null) return const SizedBox(height: 4);
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 8, bottom: 4),
+                      child: Text(error.tr,
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Snes.red)),
+                    );
+                  }),
+                  const SizedBox(height: 8),
+                  Wrap(spacing: 10, runSpacing: 8, children: [
+                    FilledButton.tonalIcon(
+                      onPressed: () => _open('$_raSite/user/${Uri.encodeComponent(profile.user)}'),
+                      icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                      label: Text('ra_view_profile'.tr),
+                    ),
+                    TextButton.icon(
+                      onPressed: controller.clearRetroAchievements,
+                      icon: const Icon(Icons.logout_rounded, size: 18),
+                      label: Text('ra_remove'.tr),
+                    ),
+                  ]),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: 18),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(children: [
-                  Flexible(
-                    child: Text(profile.user,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: t.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
-                  ),
-                  const SizedBox(width: 10),
-                  InfoTag('ra_connected_tag'.tr, Snes.green),
-                ]),
-                const SizedBox(height: 6),
-                Wrap(spacing: 16, runSpacing: 4, children: [
-                  _Points(
-                      icon: Icons.emoji_events_rounded,
-                      color: Snes.yellow,
-                      text: 'ra_points_hardcore'.trParams({'points': '${profile.totalPoints}'})),
-                  _Points(
-                      icon: Icons.emoji_events_outlined,
-                      color: Snes.muted,
-                      text: 'ra_points_softcore'.trParams({'points': '${profile.softcorePoints}'})),
-                ]),
-                const SizedBox(height: 8),
-                Obx(() {
-                  final error = controller.raEmulatorError.value;
-                  final on = controller.raEmulatorLoggedIn.value;
-                  return Text(
-                    (error ?? (on ? 'ra_unlock_on' : 'ra_unlock_off_hint')).tr,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: error != null ? Snes.red : Snes.muted),
-                  );
-                }),
-                const SizedBox(height: 12),
-                Wrap(spacing: 10, runSpacing: 8, children: [
-                  FilledButton.tonalIcon(
-                    onPressed: () => _open('$_raSite/user/${Uri.encodeComponent(profile.user)}'),
-                    icon: const Icon(Icons.open_in_new_rounded, size: 18),
-                    label: Text('ra_view_profile'.tr),
-                  ),
-                  TextButton.icon(
-                    onPressed: controller.clearRetroAchievements,
-                    icon: const Icon(Icons.logout_rounded, size: 18),
-                    label: Text('ra_remove'.tr),
-                  ),
-                ]),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
+          ],
+        ),
+      );
+    });
   }
 }
 

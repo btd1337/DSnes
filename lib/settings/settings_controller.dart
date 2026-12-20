@@ -13,6 +13,7 @@ import '../core/retroachievements/ra_login_channel.dart';
 import '../core/retroachievements/ra_models.dart';
 import '../library/library_bridge.dart';
 import '../library/library_controller.dart';
+import 'ra_emulator_login_controller.dart';
 
 /// Settings screen: library folder, RetroArch launch options, connection
 /// probe (1 Hz), bottom screen toggle and DEV options. The real polling happens in the bottom engine.
@@ -57,8 +58,12 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
   final raPasswordCtrl = TextEditingController();
   final raPasswordVisible = false.obs;
 
-  /// The built-in emulator holds a login (token), so it can unlock achievements.
-  final raEmulatorLoggedIn = false.obs;
+  /// The login of the built-in emulator (user and password), which RetroAchievements requires
+  /// before it lets an achievement be unlocked. The user is the account's, locked.
+  late final emulatorLogin = RaEmulatorLoginController(
+    channel: _raLoginChannel,
+    fixedUser: () => config.raUser,
+  );
 
   /// Translation key of the last emulator login error.
   final raEmulatorError = RxnString();
@@ -126,7 +131,7 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
   }
 
   Future<void> refreshEmulatorLogin() async {
-    raEmulatorLoggedIn.value = (await _raLoginChannel.status()).loggedIn;
+    await emulatorLogin.refresh();
   }
 
   /// Saves the RetroAchievements account and checks it with the API; with a
@@ -298,6 +303,7 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
     _timer?.cancel();
     _probe?.dispose();
     hostCtrl.dispose();
+    emulatorLogin.dispose();
     portCtrl.dispose();
     hexStartCtrl.dispose();
     hexLengthCtrl.dispose();

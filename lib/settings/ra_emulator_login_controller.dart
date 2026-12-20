@@ -39,6 +39,9 @@ class RaEmulatorLoginController {
   final passwordCtrl = TextEditingController();
 
   final status = RaLoginStatus.loggedOut.obs;
+
+  /// True once [status] holds an answer of the platform: until then "signed out" is a guess.
+  final checked = false.obs;
   final busy = false.obs;
   final passwordVisible = false.obs;
 
@@ -54,7 +57,11 @@ class RaEmulatorLoginController {
     final fixed = fixedUser?.call();
     if (fixed != null && fixed.isNotEmpty) userCtrl.text = fixed;
     status.value = await _channel.status();
+    checked.value = true;
   }
+
+  /// Known to be signed out (not just not asked yet).
+  bool get loginPending => checked.value && !status.value.loggedIn;
 
   Future<void> login() async {
     if (busy.value) return;
