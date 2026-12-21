@@ -1,0 +1,74 @@
+name: CI
+
+# Runs on every pull request. It never names the `release` environment, so a pull request
+# (including one from a fork) cannot reach the signing keys. To make it a merge requirement, the
+# owner marks the `Dart` and `Kotlin` checks as required in the branch ruleset of `main`.
+on:
+  pull_request:
+    branches:
+      - main
+      - develop
+      - release-*
+      - release/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  # The same Flutter version as release.yml, so a pull request is tested as the release will be.
+  FLUTTER_VERSION: "3.44.6"
+
+jobs:
+  dart:
+    name: Dart
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: false
+
+      - name: Analyze
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos
+
+      - name: Test
+        run: flutter test
+
+  kotlin:
+    name: Kotlin
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: false
+
+      - name: Test
+        run: |
+          # Creates the Gradle wrapper, which is not in the repository.
+          flutter pub get
+          flutter build apk --config-only
+          cd android && ./gradlew :app:testDebugUnitTest
