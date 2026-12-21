@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:dsnes/core/app_config.dart';
 import 'package:dsnes/core/display_bridge.dart';
 import 'package:dsnes/core/retroachievements/ra_login_channel.dart';
@@ -16,6 +14,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
+
+import 'support/test_storage_folder.dart';
 
 class _Channel implements RaLoginChannel {
   bool loggedIn = false;
@@ -41,7 +41,7 @@ void main() {
     addTearDown(Get.reset);
     messenger.setMockMethodCallHandler(
       const MethodChannel('plugins.flutter.io/path_provider'),
-      (_) async => Directory.systemTemp.path,
+      TestStorageFolder.handler(),
     );
     await tester.runAsync(GetStorage.init);
     Get.put(DisplayBridge());
@@ -120,7 +120,7 @@ void main() {
     addTearDown(Get.reset);
     messenger.setMockMethodCallHandler(
       const MethodChannel('plugins.flutter.io/path_provider'),
-      (_) async => Directory.systemTemp.path,
+      TestStorageFolder.handler(),
     );
     await tester.runAsync(GetStorage.init);
     Get.put(DisplayBridge());
