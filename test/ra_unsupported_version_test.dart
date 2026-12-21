@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:dsnes/bottom/achievements_controller.dart';
 import 'package:dsnes/bottom/achievements_view.dart';
 import 'package:dsnes/core/app_config.dart';
@@ -18,6 +16,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
+
+import 'support/test_storage_folder.dart';
 
 class _SignedIn implements RaLoginChannel {
   @override
@@ -58,7 +58,7 @@ void main() {
     setUpAll(() async {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
         const MethodChannel('plugins.flutter.io/path_provider'),
-        (_) async => Directory.systemTemp.path,
+        TestStorageFolder.handler(),
       );
       await GetStorage.init(AchievementsController.storageName);
       registry = await ProfileRegistry.load();

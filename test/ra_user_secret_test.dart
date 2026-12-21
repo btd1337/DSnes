@@ -1,6 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
-
 import 'package:dsnes/core/app_config.dart';
 import 'package:dsnes/core/display_bridge.dart';
 import 'package:dsnes/core/retroachievements/ra_login_channel.dart';
@@ -15,6 +13,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
+
+import 'support/test_storage_folder.dart';
 
 class _Channel implements RaLoginChannel {
   String? seenUser;
@@ -45,7 +45,7 @@ void main() {
       vault.clear();
       messenger.setMockMethodCallHandler(
           const MethodChannel('plugins.flutter.io/path_provider'),
-          (_) async => Directory.systemTemp.createTempSync().path);
+          TestStorageFolder.handler());
       messenger.setMockMethodCallHandler(secretsChannel, (call) async {
         final name = call.arguments['name'] as String;
         if (call.method == 'get') return vault[name];
